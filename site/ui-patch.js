@@ -16,8 +16,10 @@
  *    「反选」右侧提示框实时显示「已选择{number}个文件」；
  *    按钮组新增「下载」：批量下载已选文件（未选中时下载全部）。
  * 8) 大图包性能：postMessage 走 transfer、超大文件抽样 hash、阶段进度提示。
- * 9) 拖放解析（仅 HTML / EXE）：拖入图夹/图包显示「用 Tu Jia Tool 打开」，
- *    松开后复用现有 #localDecryptInput 解包链路，不重复实现解析与结果处理。 */
+ * 9) 指定选择框拖放（仅桌面 HTML / EXE，APK 关闭）：仅「选择本地图片」与
+ *    「选择隐藏文件」两个选择框接收文件拖放——拖入解包选择框松手即复用原链路解包；
+ *    拖入隐藏文件选择框松手只把新文件加入待打包列表并刷新预览，不自动打包；
+ *    拖到其他区域一律不触发业务，仅阻止浏览器默认导航。 */
 (function () {
   'use strict';
   /* 桥对象按次动态取，避免 addJavascriptInterface 注入时序差异 */
@@ -601,76 +603,166 @@
     } catch (e) {}
   }
 
-  /* ========== 9. 拖放解析（仅 HTML / EXE） ==========
-     只做"校验文件类型 + 喂给现有解包入口"，解析与结果处理完全复用原代码。 */
+  /* ========== 9. 指定选择框拖放（仅桌面 HTML / EXE） ==========
+     只绑定「选择本地图片」与「选择隐藏文件」两处选择框；拖到框外不触发业务，仅阻止文件导航。 */
   function initDragDrop() {
     if (isApkEnv()) return;
-    var overlay = null, depth = 0;
-    function ensureOverlay() {
-      if (overlay) return overlay;
-      overlay = document.createElement('div');
-      overlay.className = 'tj-drop-overlay';
-      overlay.innerHTML = '<div class="tj-drop-box">' +
-        '<div class="tj-drop-icon">📂</div>' +
-        '<div class="tj-drop-title">用 Tu Jia Tool 打开</div>' +
-        '<div class="tj-drop-sub">松开鼠标，自动解析图夹 / 图包</div></div>';
-      document.body.appendChild(overlay);
-      return overlay;
+    if (bridge()) return;
+
+    var unpackInput = document.getElementById('localDecryptInput');
+    var targetInput = document.getElementById('targetFile');
+    if (!unpackInput || !targetInput) return;
+    var unpackBox = unpackInput.closest('.file-input-container');
+    var targetBox = targetInput.closest('.file-input-container');
+    if (!unpackBox || !targetBox || unpackBox === targetBox) return;
+    var unpackLabel = document.getElementById('localDecryptLabel') || unpackBox.querySelector('label.file-input-label');
+    var targetLabel = targetBox.querySelector('label.file-input-label');
+    if (!unpackLabel || !targetLabel) return;
+
+    var activeKind = '';
+
+    function disabledNow() {
+      return isApkEnv() || !!bridge();
     }
-    function hasFiles(e) {
+    function hasFiles(dt) {
       try {
-        return !!(e.dataTransfer && e.dataTransfer.types &&
-          Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') >= 0);
+        return !!(dt && dt.types && Array.prototype.indexOf.call(dt.types, 'Files') >= 0);
       } catch (err) { return false; }
     }
+    function isVisibleBox(box) {
+      if (!box || !box.isConnected) return false;
+      var rects = box.getClientRects();
+      if (!rects || !rects.length) return false;
+      var r = box.getBoundingClientRect();
+      if (!r || r.width <= 0 || r.height <= 0) return false;
+      for (var el = box; el && el.nodeType === 1; el = el.parentElement) {
+        var st = window.getComputedStyle(el);
+        if (st.display === 'none' || st.visibility === 'hidden' || st.visibility === 'collapse') return false;
+      }
+      return true;
+    }
+    function pointInRect(x, y, r) {
+      return typeof x === 'number' && typeof y === 'number' && isFinite(x) && isFinite(y) &&
+        x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    }
+    function hitOne(box, e) {
+      if (!isVisibleBox(box)) return false;
+      if (e.target && !box.contains(e.target)) return false;
+      return pointInRect(e.clientX, e.clientY, box.getBoundingClientRect());
+    }
+    function resolveHit(e) {
+      var unpackHit = hitOne(unpackBox, e);
+      var targetHit = hitOne(targetBox, e);
+      if (unpackHit && !targetHit) return 'unpack';
+      if (targetHit && !unpackHit) return 'target';
+      return '';
+    }
+    function clearState() {
+      var labels = [unpackLabel, targetLabel];
+      for (var i = 0; i < labels.length; i++) {
+        labels[i].classList.remove('tj-drop-zone-active');
+        labels[i].removeAttribute('data-tj-drop-kind');
+      }
+      unpackBox.removeAttribute('data-tj-drop-zone');
+      targetBox.removeAttribute('data-tj-drop-zone');
+      activeKind = '';
+    }
+    function setActive(kind) {
+      if (kind === activeKind) return;
+      clearState();
+      if (!kind) return;
+      var box = kind === 'unpack' ? unpackBox : targetBox;
+      var label = kind === 'unpack' ? unpackLabel : targetLabel;
+      label.classList.add('tj-drop-zone-active');
+      label.setAttribute('data-tj-drop-kind', kind);
+      box.setAttribute('data-tj-drop-zone', kind);
+      activeKind = kind;
+    }
+    function setDropEffect(e, effect) {
+      try { if (e.dataTransfer) e.dataTransfer.dropEffect = effect; } catch (err) {}
+    }
+    function isInsideCurrentBox(e) {
+      if (!activeKind) return false;
+      var box = activeKind === 'unpack' ? unpackBox : targetBox;
+      if (!isVisibleBox(box)) return false;
+      if (e.relatedTarget && box.contains(e.relatedTarget)) return true;
+      return pointInRect(e.clientX, e.clientY, box.getBoundingClientRect());
+    }
+
     document.addEventListener('dragenter', function (e) {
-      if (!hasFiles(e)) return;
-      e.preventDefault(); depth++;
-      ensureOverlay().classList.add('show');
-    }, true);
-    document.addEventListener('dragover', function (e) {
-      if (!hasFiles(e)) return;
+      if (disabledNow()) { clearState(); if (hasFiles(e.dataTransfer)) e.preventDefault(); return; }
+      if (!hasFiles(e.dataTransfer)) { clearState(); return; }
       e.preventDefault();
-      try { e.dataTransfer.dropEffect = 'copy'; } catch (err) {}
-      ensureOverlay().classList.add('show');
+      var kind = resolveHit(e);
+      setActive(kind);
+      setDropEffect(e, kind ? 'copy' : 'none');
     }, true);
+
+    document.addEventListener('dragover', function (e) {
+      if (disabledNow()) { clearState(); if (hasFiles(e.dataTransfer)) e.preventDefault(); return; }
+      if (!hasFiles(e.dataTransfer)) { clearState(); return; }
+      e.preventDefault();
+      var kind = resolveHit(e);
+      setActive(kind);
+      setDropEffect(e, kind ? 'copy' : 'none');
+    }, true);
+
     document.addEventListener('dragleave', function (e) {
-      if (!hasFiles(e)) return;
-      depth--;
-      if (depth <= 0) { depth = 0; if (overlay) overlay.classList.remove('show'); }
+      if (!activeKind) return;
+      if (!hasFiles(e.dataTransfer) || disabledNow() || !isInsideCurrentBox(e)) clearState();
     }, true);
+
+    window.addEventListener('blur', clearState);
+    document.addEventListener('dragend', function () { clearState(); }, true);
+    document.documentElement.addEventListener('mouseleave', clearState);
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) clearState();
+    });
+
     document.addEventListener('drop', function (e) {
-      if (!hasFiles(e)) return;
-      e.preventDefault(); depth = 0;
-      if (overlay) overlay.classList.remove('show');
-      var f = e.dataTransfer.files && e.dataTransfer.files[0];
-      if (!f) return;
-      var ext = (f.name || '').split('.').pop().toLowerCase();
-      if (!/^(png|gif|jpg|jpeg|webp|bmp)$/.test(ext) && !/^image\//.test(f.type || '')) {
-        tjNotice('请选择有效的图夹或图包图片（PNG / GIF）');
+      if (disabledNow()) { clearState(); if (hasFiles(e.dataTransfer)) e.preventDefault(); return; }
+      if (!hasFiles(e.dataTransfer)) { clearState(); return; }
+      e.preventDefault();
+      var kind = resolveHit(e);
+      clearState();
+      setDropEffect(e, kind ? 'copy' : 'none');
+      if (!kind) return;
+
+      var fileList = e.dataTransfer.files;
+      var files = [];
+      if (fileList) {
+        for (var i = 0; i < fileList.length; i++) {
+          if (fileList[i]) files.push(fileList[i]);
+        }
+      }
+      if (!files.length) return;
+
+      if (kind === 'unpack') {
+        var f = files[0];
+        var ext = (f.name || '').split('.').pop().toLowerCase();
+        if (!/^(png|gif|jpg|jpeg|webp|bmp)$/.test(ext) && !/^image\//.test(f.type || '')) {
+          tjNotice('请选择有效的图夹或图包图片（PNG / GIF）');
+          return;
+        }
+        try {
+          var udt = new DataTransfer();
+          udt.items.add(f);
+          unpackInput.files = udt.files;
+          unpackInput.dispatchEvent(new Event('change', { bubbles: true }));
+        } catch (err) {
+          tjNotice('拖放解析失败：' + err.message);
+        }
         return;
       }
-      var input = document.getElementById('localDecryptInput');
-      if (!input) { tjNotice('未找到解包入口，请手动选择文件'); return; }
+
       try {
-        var dt = new DataTransfer();
-        dt.items.add(f);
-        input.files = dt.files;
-        input.dispatchEvent(new Event('change', { bubbles: true }));
-      } catch (err) { tjNotice('拖放解析失败：' + err.message); return; }
-      try {
-        var cards = document.querySelectorAll('.collapsible-card');
-        for (var i = 0; i < cards.length; i++) {
-          if (/图片解包/.test(cards[i].textContent || '')) {
-            if (cards[i].classList.contains('collapsed')) {
-              var tg = cards[i].querySelector('.collapsible-toggle');
-              if (tg) tg.click();
-            }
-            setTimeout(function (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120, cards[i]);
-            break;
-          }
-        }
-      } catch (err) {}
+        var tdt = new DataTransfer();
+        for (var j = 0; j < files.length; j++) tdt.items.add(files[j]);
+        targetInput.files = tdt.files;
+        targetInput.dispatchEvent(new Event('change', { bubbles: true }));
+      } catch (err2) {
+        tjNotice('添加隐藏文件失败：' + err2.message);
+      }
     }, true);
   }
   function tjNotice(msg) {

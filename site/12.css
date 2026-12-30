@@ -2134,17 +2134,29 @@ footer {
 }
 
 
-/* 拖放解析提示层（作者水印: GitHub作者MadLife77） */
-.tj-drop-overlay { position: fixed; inset: 0; z-index: 2147483000; display: none;
-  align-items: center; justify-content: center; background: rgba(94,114,228,.12);
-  backdrop-filter: blur(3px); pointer-events: none; }
-.tj-drop-overlay.show { display: flex !important; }
-.tj-drop-box { width: min(86vw, 420px); padding: 36px 24px; text-align: center;
-  border: 3px dashed var(--primary); border-radius: 18px; background: #fff;
-  box-shadow: 0 12px 40px rgba(94,114,228,.22); }
-.tj-drop-icon { font-size: 2.4rem; line-height: 1; }
-.tj-drop-title { margin-top: 14px; font-size: 1.15rem; font-weight: 700; color: var(--primary); }
-.tj-drop-sub { margin-top: 8px; font-size: .85rem; color: var(--gray, #888); }
+/* 指定选择框拖放高亮（仅桌面 HTML / EXE；作者水印: GitHub作者MadLife77） */
+.file-input-label.tj-drop-zone-active,
+.file-input-container.tj-drop-zone-active .file-input-label {
+  background: #edf2ff !important;
+  border: 2px solid #5e72e4 !important;
+  color: #5e72e4 !important;
+  box-shadow: 0 0 0 3px rgba(94, 114, 228, .16), 0 6px 18px rgba(94, 114, 228, .14) !important;
+}
+.file-input-label.tj-drop-zone-active[data-tj-drop-kind="target"]::after {
+  content: '松开添加隐藏文件';
+  position: absolute;
+  right: 10px;
+  top: -11px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #5e72e4;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+  pointer-events: none;
+}
 .tj-notice { position: fixed; left: 50%; top: 24px; transform: translateX(-50%);
   z-index: 2147483001; padding: 10px 18px; border-radius: 8px; background: rgba(40,44,60,.92);
-  color: #fff; font-size: .9rem; }
+  color: #fff; font-size: .9rem; pointer-events: none; }
