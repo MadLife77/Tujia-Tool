@@ -1,11 +1,11 @@
-/* 作者水印: GitHub作者MadLife77 — 图夹工具 v2.4.4 资源脚本 */
+/* 作者水印: GitHub作者MadLife77 — 图夹工具 v2.4.5 资源脚本 */
 1 ICON "app.ico"
 100 RCDATA "WebView2Loader.dll"
 102 RCDATA "app.html"
 
 1 VERSIONINFO
- FILEVERSION 2,4,2,0
- PRODUCTVERSION 2,4,2,0
+ FILEVERSION 2,4,5,0
+ PRODUCTVERSION 2,4,5,0
  FILEFLAGSMASK 0x3fL
  FILEFLAGS 0x0L
  FILEOS 0x40004L
@@ -18,9 +18,9 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "MadLife77"
       VALUE "FileDescription", "Tujia Tool"
-      VALUE "FileVersion", "2.4.4"
+      VALUE "FileVersion", "2.4.5"
       VALUE "ProductName", "Tujia Tool"
-      VALUE "ProductVersion", "2.4.4"
+      VALUE "ProductVersion", "2.4.5"
     END
   END
   BLOCK "VarFileInfo"

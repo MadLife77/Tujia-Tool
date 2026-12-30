@@ -1,8 +1,8 @@
 # 图夹工具（Tujia Tool）
 
-> ⬇️ **下载发布版本（Windows 桌面端 / 网页版 / Android）请前往：** 👉 [⬇ 下载最新版 图夹工具 v2.4.4](https://github.com/MadLife77/Tujia-Tool/releases/tag/v2.4.4)
+> ⬇️ **下载发布版本（Windows 桌面端 / 网页版 / Android）请前往：** 👉 [⬇ 下载最新版 图夹工具 v2.4.5](https://github.com/MadLife77/Tujia-Tool/releases/tag/v2.4.5)
 >
-> **提示**：升级 APK 前请先卸载旧版（详见下方安装提示）。`releases/` 目录内含 `图夹工具.exe`（Windows 安装包）、`图夹工具.html`（网页版单文件）、`图夹工具.apk`（安卓安装包），按你的设备选择对应文件下载即可。
+> **提示**：APK 安装/覆盖说明见下方安装提示。发布产物以 GitHub Release 附件形式提供（仓库源码树内不再存放 `releases/` 目录，本地打包产物输出到已忽略的 `dist/` 目录），按你的设备在 Release 页下载对应附件即可。
 
 ---
 
@@ -12,7 +12,7 @@
 
 - 永久域名：https://tj.qdqqd.com
 - 使用指南 / 教学视频：https://tj.qdqqd.com/help
-- 软件版本：v2.4.4
+- 软件版本：v2.4.5
 - 软件由 **Github 作者 MadLife77** 整合生成
 
 ## ✨ 核心功能
@@ -27,13 +27,13 @@
 - **多端支持**：Windows 桌面端（EXE）、网页版（HTML，任意浏览器打开）、Android（APK）。
 - **全面适配 iOS / 安卓系统**。
 
-## 📦 发布版本（releases）
+## 📦 发布版本（GitHub Releases）
 
-| 文件 | 平台 | 说明 |
+| Release 附件 | 平台 | 说明 |
 | --- | --- | --- |
-| [图夹工具.exe](releases/%E5%9B%BE%E5%A4%B9%E5%B7%A5%E5%85%B7.exe) | Windows | C + Win32 + WebView2 桌面客户端，双击即用 |
-| [图夹工具.html](releases/%E5%9B%BE%E5%A4%B9%E5%B7%A5%E5%85%B7.html) | 全平台（浏览器） | 单文件网页版，下载后直接用浏览器打开 |
-| [图夹工具.apk](releases/%E5%9B%BE%E5%A4%B9%E5%B7%A5%E5%85%B7.apk) | Android | 安卓安装包 |
+| [tujiagongju.exe](https://github.com/MadLife77/Tujia-Tool/releases/download/v2.4.5/tujiagongju.exe) | Windows | C + Win32 + WebView2 桌面客户端，双击即用 |
+| [tujiagongju.html](https://github.com/MadLife77/Tujia-Tool/releases/download/v2.4.5/tujiagongju.html) | 全平台（浏览器） | 单文件网页版，下载后直接用浏览器打开 |
+| [tujiagongju.apk](https://github.com/MadLife77/Tujia-Tool/releases/download/v2.4.5/tujiagongju.apk) | Android | 安卓安装包 |
 
 > 提示：超大文件建议使用电脑打包或分批打包。
 
@@ -53,17 +53,15 @@
 - **网页版 / 核心逻辑**：原生 HTML + CSS + JavaScript（Web Worker 并行解密）。
 - **Windows 桌面端**：C 语言 + Win32 + WebView2（COM 接口）封装，资源内嵌，PE 子系统为 GUI（无黑窗）。
 - **Android 端**：原生 WebView + `onShowFileChooser` 文件选择。
-- 三大端均内置“系统公告 v2.4.4”与作者水印（Github 作者 MadLife77 整合生成）。
+- 三大端均内置“系统公告 v2.4.5”与作者水印（Github 作者 MadLife77 整合生成）。
+- 三端通用体验：「选择本地图片」「选择隐藏文件」框加高、默认算法为「图夹PRO(防查)」（保留手动切换且不持久化）、三张主卡片 0.2s 箭头 + 220ms 展开/收起动画；文件拖放解包/添加隐藏文件仅桌面 HTML / EXE 提供（APK 不实现文件拖放）。
 
 ## 📂 仓库结构
 
 ```
 Tujia-Tool/
 ├── README.md            # 本文档
-├── releases/            # 发布版本（exe / html / apk）
-│   ├── 图夹工具.exe
-│   ├── 图夹工具.html
-│   └── 图夹工具.apk
+├── dist/                # 本地打包产物目录（.gitignore 忽略，不推送到 main，仅作 Release 附件来源）
 ├── exe_src/             # Windows 桌面端源码（C + Win32 + WebView2）
 │   ├── main.c / filelist.h / app.rc / build.sh
 │   └── README.md        # 构建说明
@@ -77,8 +75,8 @@ Tujia-Tool/
     └── bqb/ gif/ png/ tphx/   # 素材目录
 ```
 
-> ⚠️ **安装提示（v2.4.4）**：本版本 APK 使用新的签名密钥，与旧版签名不一致，
-> 从旧版升级时请**先卸载旧版，再安装新版**；直接覆盖安装会提示「应用未安装」。
+> ⚠️ **安装提示（v2.4.5）**：自 v2.4.2 起 APK 统一使用同一签名密钥，v2.4.2 / v2.4.3 / v2.4.4 用户可直接覆盖安装升级；
+> 若从 v2.4.2 之前的更早旧签名版本升级，请**先卸载旧版，再安装新版**，避免提示「应用未安装」。
 
 ## ⚠️ 免责声明
 

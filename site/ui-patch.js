@@ -16,15 +16,15 @@
  *    「反选」右侧提示框实时显示「已选择{number}个文件」；
  *    按钮组新增「下载」：批量下载已选文件（未选中时下载全部）。
  * 8) 大图包性能：postMessage 走 transfer、超大文件抽样 hash、阶段进度提示。
- * 9) 指定选择框拖放（仅桌面 HTML / EXE，APK 关闭）：仅「选择本地图片」与
+ * 9) 指定选择框拖放（仅桌面 HTML / EXE，APK 不实现文件拖放）：仅「选择本地图片」与
  *    「选择隐藏文件」两个选择框接收文件拖放——拖入解包选择框松手即复用原链路解包；
  *    拖入隐藏文件选择框松手只把新文件加入待打包列表并刷新预览，不自动打包；
  *    拖到其他区域一律不触发业务，仅阻止浏览器默认导航。
- * 10) 指定选择框加高（仅桌面 HTML / EXE，APK 关闭）：给上述两个 label 加
+ * 10) 指定选择框加高（三端通用：HTML / EXE / APK）：给上述两个 label 加
  *     .tj-drop-zone-tall，外框高度约为原高 2 倍，水平宽度与字号不变。
- * 11) 默认算法「图夹PRO(防查)」（仅桌面 HTML / EXE，APK 关闭）：load 完成后
+ * 11) 默认算法「图夹PRO(防查)」（三端通用：HTML / EXE / APK）：load 完成后
  *     经原 click/change 链路切一次 PRO；用户已手动选算法则不抢切，不做记忆。
- * 12) 三张主卡片快速折叠（仅桌面 HTML / EXE，APK 关闭）：箭头 0.2s 旋转，
+ * 12) 三张主卡片快速折叠（三端通用：HTML / EXE / APK）：箭头 0.2s 旋转，
  *     内容 220ms 高度/内边距/透明度展开与收拢动画，支持键盘与快速连点衔接。 */
 (function () {
   'use strict';
@@ -609,7 +609,18 @@
     } catch (e) {}
   }
 
-  /* ========== 9. 指定选择框拖放（仅桌面 HTML / EXE） ==========
+  /* 指定选择框加高（三端通用：HTML / EXE / APK；与文件拖放开关相互独立） */
+  function initTallLabels() {
+    var unpackInput = document.getElementById('localDecryptInput');
+    var targetInput = document.getElementById('targetFile');
+    if (!unpackInput || !targetInput) return;
+    var unpackLabel = document.getElementById('localDecryptLabel') || unpackInput.closest('label.file-input-label');
+    var targetLabel = targetInput.closest('label.file-input-label');
+    if (unpackLabel) unpackLabel.classList.add('tj-drop-zone-tall');
+    if (targetLabel) targetLabel.classList.add('tj-drop-zone-tall');
+  }
+
+  /* ========== 9. 指定选择框拖放（仅桌面 HTML / EXE；APK 不做文件拖放） ==========
      只绑定「选择本地图片」与「选择隐藏文件」两处选择框；拖到框外不触发业务，仅阻止文件导航。 */
   function initDragDrop() {
     if (isApkEnv()) return;
@@ -624,8 +635,6 @@
     var unpackLabel = document.getElementById('localDecryptLabel') || unpackBox.querySelector('label.file-input-label');
     var targetLabel = targetBox.querySelector('label.file-input-label');
     if (!unpackLabel || !targetLabel) return;
-    unpackLabel.classList.add('tj-drop-zone-tall');
-    targetLabel.classList.add('tj-drop-zone-tall');
 
     var activeKind = '';
 
@@ -787,7 +796,7 @@
     setTimeout(function () { try { el.parentNode.removeChild(el); } catch (e) {} }, 3000);
   }
 
-  /* ========== 10. 默认算法「图夹PRO(防查)」（仅桌面 HTML / EXE） ========== */
+  /* ========== 10. 默认算法「图夹PRO(防查)」（三端通用：HTML / EXE / APK） ========== */
   var userPickedAlgorithm = false;
   var applyingDefaultAlgorithm = false;
   var proDefaultApplied = false;
@@ -812,11 +821,8 @@
   }, true);
 
   function initProDefault() {
-    if (isApkEnv() || bridge()) return;
-
     function ensureProDefault() {
       if (proDefaultApplied || userPickedAlgorithm) return;
-      if (isApkEnv() || bridge()) { proDefaultApplied = true; return; }
       if (document.readyState !== 'complete') {
         window.addEventListener('load', function () { setTimeout(ensureProDefault, 0); }, { once: true });
         return;
@@ -840,9 +846,8 @@
     }
   }
 
-  /* ========== 11. 三张主卡片快速折叠动画（仅桌面 HTML / EXE） ========== */
+  /* ========== 11. 三张主卡片快速折叠动画（三端通用：HTML / EXE / APK） ========== */
   function initMainCardCollapse() {
-    if (isApkEnv() || bridge()) return;
     var mainWrap = document.querySelector('.main-cards');
     if (!mainWrap) return;
     var cards = mainWrap.querySelectorAll('.collapsible-card');
@@ -975,7 +980,6 @@
     }
 
     document.addEventListener('click', function (e) {
-      if (isApkEnv() || bridge()) return;
       var t = e.target;
       if (!t || !t.closest) return;
       var hitToggle = t.closest('.main-cards .collapsible-toggle');
@@ -997,6 +1001,7 @@
     renderRecent();
     initUnpackMulti();
     initPerfPatch();
+    initTallLabels();
     initDragDrop();
     initProDefault();
     initMainCardCollapse();
