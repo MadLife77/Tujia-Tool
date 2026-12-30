@@ -2522,6 +2522,7 @@ const _0x481c91=_0x3219;(function(_0x1023be,_0x29f214){const _0x461eaf=_0x3219,_
   color: var(--gray, #888); text-align: center; white-space: nowrap;
   overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 768px) { .recent-cover-cell { width: 55.2px; } }
+
 /* 解包结果多选 v2.4.3（作者水印: GitHub作者MadLife77） */
 .tj-bulk-bar { display: inline-flex; gap: 6px; align-items: center;
   margin-left: 10px; margin-right: auto; }
@@ -2577,6 +2578,8 @@ const _0x481c91=_0x3219;(function(_0x1023be,_0x29f214){const _0x461eaf=_0x3219,_
   outline: none !important;
   -webkit-tap-highlight-color: transparent;
 }
+
+
 /* 指定选择框拖放高亮（仅桌面 HTML / EXE；作者水印: GitHub作者MadLife77） */
 .file-input-label.tj-drop-zone-active,
 .file-input-container.tj-drop-zone-active .file-input-label {
@@ -2603,6 +2606,23 @@ const _0x481c91=_0x3219;(function(_0x1023be,_0x29f214){const _0x461eaf=_0x3219,_
 .tj-notice { position: fixed; left: 50%; top: 24px; transform: translateX(-50%);
   z-index: 2147483001; padding: 10px 18px; border-radius: 8px; background: rgba(40,44,60,.92);
   color: #fff; font-size: .9rem; pointer-events: none; }
+
+/* 指定选择框加高（仅桌面 HTML / EXE；作者水印: GitHub作者MadLife77） */
+.file-input-label.tj-drop-zone-tall {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 114.375px;
+}
+@media (max-width: 768px) {
+  .file-input-label.tj-drop-zone-tall { min-height: 93.3125px; }
+}
+
+/* 三张主卡片箭头提速（仅桌面 HTML / EXE；作者水印: GitHub作者MadLife77） */
+.main-cards.tj-collapse-fast .collapse-arrow {
+  transition: transform 0.2s cubic-bezier(.67, .29, .41, .82);
+}
 </style>
 <script id="tj-ui-patch-js">
 /* 作者水印: GitHub作者MadLife77 — v2.4.3 功能补丁（三端通用）
@@ -2626,7 +2646,13 @@ const _0x481c91=_0x3219;(function(_0x1023be,_0x29f214){const _0x461eaf=_0x3219,_
  * 9) 指定选择框拖放（仅桌面 HTML / EXE，APK 关闭）：仅「选择本地图片」与
  *    「选择隐藏文件」两个选择框接收文件拖放——拖入解包选择框松手即复用原链路解包；
  *    拖入隐藏文件选择框松手只把新文件加入待打包列表并刷新预览，不自动打包；
- *    拖到其他区域一律不触发业务，仅阻止浏览器默认导航。 */
+ *    拖到其他区域一律不触发业务，仅阻止浏览器默认导航。
+ * 10) 指定选择框加高（仅桌面 HTML / EXE，APK 关闭）：给上述两个 label 加
+ *     .tj-drop-zone-tall，外框高度约为原高 2 倍，水平宽度与字号不变。
+ * 11) 默认算法「图夹PRO(防查)」（仅桌面 HTML / EXE，APK 关闭）：load 完成后
+ *     经原 click/change 链路切一次 PRO；用户已手动选算法则不抢切，不做记忆。
+ * 12) 三张主卡片快速折叠（仅桌面 HTML / EXE，APK 关闭）：箭头 0.2s 旋转，
+ *     内容 220ms 高度/内边距/透明度展开与收拢动画，支持键盘与快速连点衔接。 */
 (function () {
   'use strict';
   /* 桥对象按次动态取，避免 addJavascriptInterface 注入时序差异 */
@@ -3225,6 +3251,8 @@ const _0x481c91=_0x3219;(function(_0x1023be,_0x29f214){const _0x461eaf=_0x3219,_
     var unpackLabel = document.getElementById('localDecryptLabel') || unpackBox.querySelector('label.file-input-label');
     var targetLabel = targetBox.querySelector('label.file-input-label');
     if (!unpackLabel || !targetLabel) return;
+    unpackLabel.classList.add('tj-drop-zone-tall');
+    targetLabel.classList.add('tj-drop-zone-tall');
 
     var activeKind = '';
 
@@ -3386,6 +3414,210 @@ const _0x481c91=_0x3219;(function(_0x1023be,_0x29f214){const _0x461eaf=_0x3219,_
     setTimeout(function () { try { el.parentNode.removeChild(el); } catch (e) {} }, 3000);
   }
 
+  /* ========== 10. 默认算法「图夹PRO(防查)」（仅桌面 HTML / EXE） ========== */
+  var userPickedAlgorithm = false;
+  var applyingDefaultAlgorithm = false;
+  var proDefaultApplied = false;
+
+  /* 脚本加载即挂载手动意图监听，覆盖 DOMContentLoaded/boot 之前的极早手动点击 */
+  document.addEventListener('change', function (e) {
+    if (applyingDefaultAlgorithm) return;
+    var t = e.target;
+    if (t && t.tagName === 'INPUT' && t.name === 'algorithm') userPickedAlgorithm = true;
+  }, true);
+
+  /* 点击已选中 radio 的 label 不会触发 change，也视为用户手动意图 */
+  document.addEventListener('click', function (e) {
+    if (applyingDefaultAlgorithm) return;
+    for (var t = e.target; t && t !== document; t = t.parentNode) {
+      if ((t.tagName === 'LABEL' && (t.htmlFor === 'algorithmDynamic' || t.htmlFor === 'algorithmStegano')) ||
+          (t.tagName === 'INPUT' && t.name === 'algorithm')) {
+        userPickedAlgorithm = true;
+        return;
+      }
+    }
+  }, true);
+
+  function initProDefault() {
+    if (isApkEnv() || bridge()) return;
+
+    function ensureProDefault() {
+      if (proDefaultApplied || userPickedAlgorithm) return;
+      if (isApkEnv() || bridge()) { proDefaultApplied = true; return; }
+      if (document.readyState !== 'complete') {
+        window.addEventListener('load', function () { setTimeout(ensureProDefault, 0); }, { once: true });
+        return;
+      }
+      proDefaultApplied = true;
+      var proRadio = document.getElementById('algorithmStegano');
+      if (!proRadio || proRadio.disabled || proRadio.checked) return;
+      try {
+        applyingDefaultAlgorithm = true;
+        proRadio.click();
+      } catch (err) {
+      } finally {
+        applyingDefaultAlgorithm = false;
+      }
+    }
+
+    if (document.readyState === 'complete') {
+      setTimeout(ensureProDefault, 0);
+    } else {
+      window.addEventListener('load', function () { setTimeout(ensureProDefault, 0); }, false);
+    }
+  }
+
+  /* ========== 11. 三张主卡片快速折叠动画（仅桌面 HTML / EXE） ========== */
+  function initMainCardCollapse() {
+    if (isApkEnv() || bridge()) return;
+    var mainWrap = document.querySelector('.main-cards');
+    if (!mainWrap) return;
+    var cards = mainWrap.querySelectorAll('.collapsible-card');
+    var states = [];
+    for (var i = 0; i < cards.length; i++) {
+      var card = cards[i];
+      var toggle = card.querySelector('.collapsible-toggle');
+      var bodyEl = card.querySelector('.collapsible-content');
+      if (!toggle || !bodyEl) continue;
+      states.push({
+        card: card,
+        toggle: toggle,
+        body: bodyEl,
+        open: !card.classList.contains('collapsed'),
+        anim: null,
+        token: 0,
+        cleanCss: bodyEl.style.cssText
+      });
+    }
+    if (!states.length) return;
+    mainWrap.classList.add('tj-collapse-fast');
+
+    function clearAnimProps(el) {
+      el.style.removeProperty('display');
+      el.style.removeProperty('height');
+      el.style.removeProperty('padding-top');
+      el.style.removeProperty('padding-bottom');
+      el.style.removeProperty('opacity');
+      el.style.removeProperty('overflow');
+      el.style.removeProperty('flex');
+    }
+
+    function toggleCard(st) {
+      var card = st.card;
+      var bodyEl = st.body;
+
+      var cs = window.getComputedStyle(bodyEl);
+      var startH, startPt, startPb, startOp;
+      if (cs.display === 'none') {
+        startH = 0; startPt = '0px'; startPb = '0px'; startOp = 0;
+      } else {
+        startH = bodyEl.getBoundingClientRect().height;
+        startPt = cs.paddingTop;
+        startPb = cs.paddingBottom;
+        startOp = parseFloat(cs.opacity);
+        if (!isFinite(startOp)) startOp = 1;
+      }
+
+      st.token++;
+      var token = st.token;
+      if (st.anim) {
+        var prev = st.anim;
+        st.anim = null;
+        prev.onfinish = null;
+        prev.oncancel = null;
+        try { prev.cancel(); } catch (e) {}
+      }
+      clearAnimProps(bodyEl);
+      bodyEl.style.transition = 'none';
+
+      var targetOpen = !st.open;
+      st.open = targetOpen;
+      card.classList.toggle('collapsed', !targetOpen);
+
+      var savedCss = bodyEl.style.cssText;
+      clearAnimProps(bodyEl);
+      bodyEl.style.transition = 'none';
+      bodyEl.style.display = 'block';
+      bodyEl.style.flex = '0 0 auto';
+      var natH = bodyEl.getBoundingClientRect().height;
+      var natCs = window.getComputedStyle(bodyEl);
+      var natPt = natCs.paddingTop;
+      var natPb = natCs.paddingBottom;
+      bodyEl.style.cssText = savedCss;
+      bodyEl.style.transition = 'none';
+
+      bodyEl.style.display = 'block';
+      bodyEl.style.flex = '0 0 auto';
+      bodyEl.style.overflow = 'hidden';
+
+      var fromFrame, toFrame;
+      if (targetOpen) {
+        if (startH <= 0.5) {
+          fromFrame = { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 };
+        } else {
+          fromFrame = { height: startH + 'px', paddingTop: startPt, paddingBottom: startPb, opacity: startOp };
+        }
+        toFrame = { height: natH + 'px', paddingTop: natPt, paddingBottom: natPb, opacity: 1 };
+      } else {
+        fromFrame = { height: startH + 'px', paddingTop: startPt, paddingBottom: startPb, opacity: startOp };
+        toFrame = { height: '0px', paddingTop: '0px', paddingBottom: '0px', opacity: 0 };
+      }
+
+      var anim;
+      try {
+        anim = bodyEl.animate([fromFrame, toFrame], {
+          duration: 220,
+          easing: 'cubic-bezier(0.25, 0.1, 0.25, 1)',
+          fill: 'forwards'
+        });
+      } catch (err) {
+        clearAnimProps(bodyEl);
+        bodyEl.style.removeProperty('transition');
+        if (st.cleanCss) bodyEl.style.cssText = st.cleanCss;
+        else bodyEl.removeAttribute('style');
+        return;
+      }
+      st.anim = anim;
+
+      function finishCleanup() {
+        if (st.token !== token) return;
+        st.anim = null;
+        anim.onfinish = null;
+        anim.oncancel = null;
+        clearAnimProps(bodyEl);
+        try { anim.cancel(); } catch (e) {}
+        bodyEl.style.transition = 'none';
+        void bodyEl.offsetHeight;
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            if (st.token !== token || st.anim) return;
+            bodyEl.style.removeProperty('transition');
+            if (st.cleanCss) bodyEl.style.cssText = st.cleanCss;
+            else bodyEl.removeAttribute('style');
+          });
+        });
+      }
+      anim.onfinish = finishCleanup;
+      anim.oncancel = finishCleanup;
+    }
+
+    document.addEventListener('click', function (e) {
+      if (isApkEnv() || bridge()) return;
+      var t = e.target;
+      if (!t || !t.closest) return;
+      var hitToggle = t.closest('.main-cards .collapsible-toggle');
+      if (!hitToggle) return;
+      var st = null;
+      for (var i = 0; i < states.length; i++) {
+        if (states[i].toggle === hitToggle && states[i].card.contains(t)) { st = states[i]; break; }
+      }
+      if (!st) return;
+      e.preventDefault();
+      e.stopPropagation();
+      toggleCard(st);
+    }, true);
+  }
+
   /* ========== 启动 ========== */
   function boot() {
     bootAnnouncement();
@@ -3393,6 +3625,8 @@ const _0x481c91=_0x3219;(function(_0x1023be,_0x29f214){const _0x461eaf=_0x3219,_
     initUnpackMulti();
     initPerfPatch();
     initDragDrop();
+    initProDefault();
+    initMainCardCollapse();
     setTimeout(ensurePngDefault, 800);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, false);
