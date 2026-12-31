@@ -1,5 +1,8 @@
+import ctypes
+import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -12,6 +15,7 @@ WORK.mkdir(parents=True, exist_ok=True)
 
 VERSION = '3.0.0'
 VERSION_TUPLE = (3, 0, 0, 0)
+CREATE_NO_WINDOW = 0x08000000
 
 
 def write_version_info() -> Path:
@@ -50,6 +54,32 @@ VSVersionInfo(
     return p
 
 
+def replace_file_bytes(target: Path, data: bytes):
+    tmp = target.with_name(target.name + '.new')
+    tmp.write_bytes(data)
+    os.utime(tmp, (time.time(), time.time()))
+    os.replace(tmp, target)
+
+
+def refresh_shell_icons(paths):
+    if os.name != 'nt':
+        return
+    try:
+        shell32 = ctypes.windll.shell32
+        for p in paths:
+            buf = ctypes.create_unicode_buffer(str(p) + '\0')
+            shell32.SHChangeNotify(0x00000002, 0x0005, buf, None)  # SHCNE_CREATE
+            shell32.SHChangeNotify(0x00002000, 0x0005, buf, None)  # SHCNE_UPDATEITEM
+        shell32.SHChangeNotify(0x08000000, 0x0000, None, None)      # SHCNE_ASSOCCHANGED
+    except Exception:
+        pass
+    for flag in ('-ClearIconCache', '-show'):
+        try:
+            subprocess.run(['ie4uinit.exe', flag], creationflags=CREATE_NO_WINDOW, timeout=20)
+        except Exception:
+            pass
+
+
 def main():
     subprocess.run([PY, str(ROOT / 'build.py')], check=True)
 
@@ -86,12 +116,15 @@ def main():
         DESKTOP / '图夹工具-Split版.exe',
     ]
     for t in targets:
-        t.write_bytes(built_exe.read_bytes())
+        replace_file_bytes(t, built_exe.read_bytes())
         print(f'EXE ready: {t} ({t.stat().st_size} bytes)')
 
     html_desktop = DESKTOP / '图夹工具-Split.html'
-    html_desktop.write_bytes(html_path.read_bytes())
+    replace_file_bytes(html_desktop, html_path.read_bytes())
     print(f'HTML ready: {html_desktop}')
+
+    refresh_shell_icons(targets)
+    print('Shell icon cache refresh requested.')
 
 
 if __name__ == '__main__':
