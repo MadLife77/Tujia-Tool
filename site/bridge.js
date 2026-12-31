@@ -3,6 +3,11 @@
   'use strict';
   window.__TJ_PROD__ = true;
   window.__tjLastAlert = '';
+  try {
+    const st = document.createElement('style');
+    st.textContent = '#announcementModal{display:none !important;}';
+    (document.head || document.documentElement).appendChild(st);
+  } catch (e) {}
 
   function drawRoundedWatermarkPath(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -245,9 +250,8 @@ function drawHighContrastWatermark(canvas, text) {
     watermarkOverrideActive: true,
 
     async init() {
-      try { localStorage.setItem('showAnnouncement', 'false'); } catch (e) {}
       const am = $('announcementModal');
-      if (am) am.style.display = 'none';
+      if (am) am.style.setProperty('display', 'none', 'important');
       if (typeof window.addWatermarkToCanvas === 'function') {
         window.addWatermarkToCanvas = function (canvas, text) {
           drawHighContrastWatermark(canvas, text);

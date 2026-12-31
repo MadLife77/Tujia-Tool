@@ -32,7 +32,7 @@ function makeInitialState(initialPage, empty) {
   return {
     page: PAGE_ORDER.includes(initialPage) ? initialPage : 'pack',
     format: startFmt, lastRandomFormat: startFmt === 'gif' ? 'gif' : 'png', coverIndex: 1, gifIndex: 0,
-    selectedRecentId: 'rc-a', recent: defaultRecent(),
+    selectedRecentId: IS_PROD ? '' : 'rc-a', recent: IS_PROD ? [] : defaultRecent(),
     algorithm: 'stegano', watermark: '图夹', password: '',
     engineCoverUrl: '',
     files: (empty || IS_PROD) ? [] : demoHiddenFiles(), filesDemo: !(empty || IS_PROD),

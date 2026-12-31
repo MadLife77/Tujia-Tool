@@ -1,3 +1,36 @@
+const TJ_ANNOUNCE_VERSION = '2.4';
+function readAnnouncePref(key) {
+  try { const v = window.localStorage.getItem(key); if (v !== null) return v; } catch (e) {}
+  try {
+    const n = window.TujiaNative || (window.parent && window.parent.TujiaNative);
+    if (n && typeof n.getPref === 'function') {
+      const v = n.getPref(key);
+      if (v !== null && v !== undefined && v !== '') return String(v);
+    }
+  } catch (e) {}
+  try {
+    const m = document.cookie.match(new RegExp('(?:^|;\\s*)' + key + '=([^;]*)'));
+    if (m) return decodeURIComponent(m[1]);
+  } catch (e) {}
+  return null;
+}
+function shouldAutoShowAnnouncement() {
+  if (!IS_PROD) return false;
+  if (readAnnouncePref('tujia_no_announce') === '1') return false;
+  return readAnnouncePref('announcementVersion') !== TJ_ANNOUNCE_VERSION || readAnnouncePref('showAnnouncement') !== 'false';
+}
+function persistDismissAnnouncement() {
+  const vals = { showAnnouncement: 'false', announcementVersion: TJ_ANNOUNCE_VERSION, tujia_no_announce: '1' };
+  Object.keys(vals).forEach(k => {
+    try { window.localStorage.setItem(k, vals[k]); } catch (e) {}
+    try { document.cookie = k + '=' + encodeURIComponent(vals[k]) + '; path=/; max-age=31536000'; } catch (e) {}
+  });
+  try {
+    const n = window.TujiaNative || (window.parent && window.parent.TujiaNative);
+    if (n && typeof n.setPref === 'function') Object.keys(vals).forEach(k => { try { n.setPref(k, vals[k]); } catch (e) {} });
+  } catch (e) {}
+}
+
 function createInstance(iframe, style, options) {
   const hooks = options || {};
   const opts = hooks;
@@ -877,8 +910,7 @@ function createInstance(iframe, style, options) {
         break;
       case 'dismiss-announcement':
         closeModal();
-        try { localStorage.setItem('tujia_no_announce', '1'); } catch (e) {}
-        closeModal();
+        persistDismissAnnouncement();
         if (!IS_PROD) showToast('已记录“不再提醒”（预览会话内模拟）');
         break;
       case 'confirm-password': {
@@ -1102,6 +1134,11 @@ function createInstance(iframe, style, options) {
   later(updateStickyPreviewTop, 600);
   doc.querySelectorAll('.modal-layer').forEach(layer => { try { layer.inert = true; } catch (e) {} });
   win.requestAnimationFrame(() => win.requestAnimationFrame(() => { doc.body.classList.remove('is-booting'); doc.body.classList.add('is-ready'); }));
+  if (IS_PROD && shouldAutoShowAnnouncement()) {
+    later(() => {
+      if (!inst.activeModal && shouldAutoShowAnnouncement()) openModal('announcement');
+    }, 450);
+  }
 
   return {
     style, state, prod,
