@@ -241,20 +241,11 @@ function createInstance(iframe, style, options) {
   function layoutLightboxNavButtons() {
     const prev = doc.querySelector('.js-lightbox-prev');
     const next = doc.querySelector('.js-lightbox-next');
-    const stage = doc.querySelector('.js-lightbox-stage');
-    if (!prev || !next || !stage || prev.hidden || next.hidden) return;
-    const img = doc.querySelector('.js-lightbox-img');
-    const docCard = doc.querySelector('.js-doc-preview');
-    const media = img && !img.hidden ? img : (docCard && !docCard.hidden ? docCard : null);
-    if (!media) return;
-    const sr = stage.getBoundingClientRect();
-    const r = media.getBoundingClientRect();
-    let prevLeft = r.left - sr.left - 46 - 16;
-    if (prevLeft < 10) prevLeft = Math.max(10, r.left - sr.left + 12);
-    let nextLeft = r.right - sr.left + 16;
-    if (nextLeft > sr.width - 56) nextLeft = Math.min(sr.width - 56, r.right - sr.left - 46 - 12);
-    prev.style.left = Math.round(prevLeft) + 'px';
-    next.style.left = Math.round(nextLeft) + 'px';
+    if (!prev || !next) return;
+    prev.style.left = '';
+    prev.style.right = '';
+    next.style.left = '';
+    next.style.right = '';
   }
 
   function updateLightboxNavButtons(forceShow) {
