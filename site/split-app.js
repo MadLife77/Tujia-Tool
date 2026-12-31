@@ -1381,6 +1381,87 @@ function saveMainTabPref(page) {
   try { document.cookie = 'tujia_main_tab=' + page + '; path=/; max-age=31536000'; } catch (e) {}
 }
 
+function openRecentCacheDb(win) {
+  return new Promise(resolve => {
+    try {
+      const req = win.indexedDB.open('tujia_cover_cache_v1', 1);
+      req.onupgradeneeded = () => {
+        try { const db = req.result; if (!db.objectStoreNames.contains('covers')) db.createObjectStore('covers', { keyPath: 'id' }); } catch (e) {}
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+      req.onblocked = () => resolve(null);
+    } catch (e) { resolve(null); }
+  });
+}
+
+function readAllRecentBlobs(win) {
+  return openRecentCacheDb(win).then(db => new Promise(resolve => {
+    if (!db) { resolve({}); return; }
+    try {
+      const tx = db.transaction('covers', 'readonly');
+      const req = tx.objectStore('covers').getAll();
+      req.onsuccess = () => {
+        const map = {};
+        (req.result || []).forEach(rec => { if (rec && rec.id && typeof rec.url === 'string') map[rec.id] = rec.url; });
+        resolve(map);
+      };
+      req.onerror = () => resolve({});
+    } catch (e) { resolve({}); }
+  }));
+}
+
+function writeRecentBlobs(win, items) {
+  const idMap = {};
+  items.forEach(it => { idMap[it.id] = true; if (it._url) { try { if (it._url.length < 1200000) window.localStorage.setItem('tujia_rc_ls_' + it.id, it._url); } catch (e) {} } });
+  return openRecentCacheDb(win).then(db => new Promise(resolve => {
+    if (!db) { resolve(); return; }
+    try {
+      const tx = db.transaction('covers', 'readwrite');
+      const store = tx.objectStore('covers');
+      items.forEach(it => { if (it._url) store.put({ id: it.id, url: it._url }); });
+      const kreq = store.getAllKeys();
+      kreq.onsuccess = () => {
+        (kreq.result || []).forEach(k => { if (!idMap[k]) { try { store.delete(k); } catch (e) {} } });
+      };
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => { try { db.close(); } catch (e) {} resolve(); };
+    } catch (e) { resolve(); }
+  }));
+}
+
+function saveRecentPrefs(inst) {
+  if (!IS_PROD) return;
+  const { state } = inst;
+  const items = (state.recent || []).slice(0, 5).map(it => ({
+    id: it.id, name: it.name || '', ext: it.ext || '.png', rawExt: it.rawExt || it.ext || '.png',
+    size: it.size || 0, isVideo: !!it.isVideo, converted: !!it.converted
+  }));
+  try { window.localStorage.setItem('tujia_recent_meta', JSON.stringify({ items, selectedRecentId: state.selectedRecentId || '' })); } catch (e) {}
+  const withUrls = items.map((m, i) => Object.assign({}, m, { _url: (state.recent[i] && typeof state.recent[i].url === 'string') ? state.recent[i].url : '' }));
+  writeRecentBlobs(window, withUrls);
+}
+
+function loadRecentPrefsIntoState(inst) {
+  if (!IS_PROD) return;
+  let meta = null;
+  try { meta = JSON.parse(window.localStorage.getItem('tujia_recent_meta') || 'null'); } catch (e) { meta = null; }
+  if (!meta || !Array.isArray(meta.items)) return;
+  readAllRecentBlobs(window).then(urlMap => {
+    const items = meta.items.slice(0, 5).map(m => {
+      let url = urlMap[m.id] || '';
+      if (!url) { try { url = window.localStorage.getItem('tujia_rc_ls_' + m.id) || ''; } catch (e) {} }
+      return Object.assign({}, m, { url });
+    }).filter(it => !!it.url);
+    inst.state.recent = items;
+    const wanted = meta.selectedRecentId;
+    inst.state.selectedRecentId = items.some(it => it.id === wanted) ? wanted : (items[0] ? items[0].id : '');
+    reconcileRecentList(inst);
+    syncCover(inst, false);
+    if (typeof requestOutputPreview === 'function') requestOutputPreview(inst, true);
+  });
+}
+
 function syncCover(inst, animate) {
   const { doc, state } = inst;
   const info = currentCoverInfo(state);
@@ -1945,6 +2026,7 @@ function createInstance(iframe, style, options) {
         if (pick) pick.title = item.name;
       }
       syncCover(instRef, false);
+      if (IS_PROD) saveRecentPrefs(instRef);
       if (note) {
         note.innerHTML = `${icon('check', 14)}<span>转化已完成 · 已按 PNG 缓存到「最近选择」</span>`;
         later(() => { if (note.isConnected) note.hidden = true; }, 2400);
@@ -2061,11 +2143,11 @@ function createInstance(iframe, style, options) {
       state.selectedRecentId = item.id;
       if (state.format !== 'custom') state.lastRandomFormat = state.format;
       state.format = 'custom';
-      if (IS_PROD) saveCoverFormatPref('custom');
+      if (IS_PROD) { saveCoverFormatPref('custom'); saveRecentPrefs(inst); }
       reconcileRecentList(inst);
       syncCover(inst, true);
       if (state.algorithm === 'stegano') maybeConvertCustom(inst);
-      else showToast('已应用自定义表图（仅本地预览）');
+      else showToast(IS_PROD ? '已应用自定义表图' : '已应用自定义表图（仅本地预览）');
     };
     if (kind === 'image') {
       const reader = new win.FileReader();
@@ -2367,6 +2449,7 @@ function createInstance(iframe, style, options) {
       case 'lightbox-next': stepLightboxItem(1); break;
       case 'pick-recent':
         state.selectedRecentId = el.dataset.id;
+        if (IS_PROD) saveRecentPrefs(inst);
         syncCover(inst, true);
         maybeConvertCustom(inst);
         break;
@@ -2376,12 +2459,13 @@ function createInstance(iframe, style, options) {
         const cell = doc.querySelector(`.recent-cell[data-recent-id="${id}"]`);
         state.recent = state.recent.filter(r => r.id !== id);
         if (state.selectedRecentId === id) state.selectedRecentId = state.recent[0] ? state.recent[0].id : '';
+        if (IS_PROD) saveRecentPrefs(inst);
         if (cell) {
           tween(cell, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.86)' }], { duration: 240, easing: TJ_EASE });
           later(() => reconcileRecentList(inst), 180);
         } else reconcileRecentList(inst);
         syncCover(inst, true);
-        showToast('已移除该条最近缓存（仅当前预览会话）');
+        showToast(IS_PROD ? '已移除该条最近缓存' : '已移除该条最近缓存（仅当前预览会话）');
         break;
       }
       case 'pack': startPack(false); break;
@@ -2682,6 +2766,7 @@ function createInstance(iframe, style, options) {
   }
 
   syncAll(false);
+  if (IS_PROD) loadRecentPrefsIntoState(inst);
   if (prod && state.format !== 'custom') prod.randomCover(state.format === 'gif' ? 'gif' : 'png', false);
   requestOutputPreview(inst, true);
   later(updateStickyPreviewTop, 120);

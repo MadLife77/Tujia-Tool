@@ -354,6 +354,7 @@ function createInstance(iframe, style, options) {
         if (pick) pick.title = item.name;
       }
       syncCover(instRef, false);
+      if (IS_PROD) saveRecentPrefs(instRef);
       if (note) {
         note.innerHTML = `${icon('check', 14)}<span>转化已完成 · 已按 PNG 缓存到「最近选择」</span>`;
         later(() => { if (note.isConnected) note.hidden = true; }, 2400);
@@ -470,11 +471,11 @@ function createInstance(iframe, style, options) {
       state.selectedRecentId = item.id;
       if (state.format !== 'custom') state.lastRandomFormat = state.format;
       state.format = 'custom';
-      if (IS_PROD) saveCoverFormatPref('custom');
+      if (IS_PROD) { saveCoverFormatPref('custom'); saveRecentPrefs(inst); }
       reconcileRecentList(inst);
       syncCover(inst, true);
       if (state.algorithm === 'stegano') maybeConvertCustom(inst);
-      else showToast('已应用自定义表图（仅本地预览）');
+      else showToast(IS_PROD ? '已应用自定义表图' : '已应用自定义表图（仅本地预览）');
     };
     if (kind === 'image') {
       const reader = new win.FileReader();
@@ -776,6 +777,7 @@ function createInstance(iframe, style, options) {
       case 'lightbox-next': stepLightboxItem(1); break;
       case 'pick-recent':
         state.selectedRecentId = el.dataset.id;
+        if (IS_PROD) saveRecentPrefs(inst);
         syncCover(inst, true);
         maybeConvertCustom(inst);
         break;
@@ -785,12 +787,13 @@ function createInstance(iframe, style, options) {
         const cell = doc.querySelector(`.recent-cell[data-recent-id="${id}"]`);
         state.recent = state.recent.filter(r => r.id !== id);
         if (state.selectedRecentId === id) state.selectedRecentId = state.recent[0] ? state.recent[0].id : '';
+        if (IS_PROD) saveRecentPrefs(inst);
         if (cell) {
           tween(cell, [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.86)' }], { duration: 240, easing: TJ_EASE });
           later(() => reconcileRecentList(inst), 180);
         } else reconcileRecentList(inst);
         syncCover(inst, true);
-        showToast('已移除该条最近缓存（仅当前预览会话）');
+        showToast(IS_PROD ? '已移除该条最近缓存' : '已移除该条最近缓存（仅当前预览会话）');
         break;
       }
       case 'pack': startPack(false); break;
@@ -1091,6 +1094,7 @@ function createInstance(iframe, style, options) {
   }
 
   syncAll(false);
+  if (IS_PROD) loadRecentPrefsIntoState(inst);
   if (prod && state.format !== 'custom') prod.randomCover(state.format === 'gif' ? 'gif' : 'png', false);
   requestOutputPreview(inst, true);
   later(updateStickyPreviewTop, 120);
