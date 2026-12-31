@@ -266,6 +266,14 @@ body.is-mobile-sim .drop-zone.is-dragover { transform: none; }
 #tj-root .lightbox-nav-btn:hover { background: rgba(56,56,60,.85); transform: translateY(-50%) scale(1.06); }
 #tj-root .lightbox-nav-btn.is-hover-hidden { opacity: 0; pointer-events: none; transform: translateY(-50%) scale(.86); }
 #tj-root .lightbox-nav-btn[hidden], #tj-root .lightbox-counter[hidden] { display: none !important; }
+
+/* Hover-only gray capsule for top 3 nav links and result clear buttons (matches .mini-badge.neutral) */
+.theme-split .nav-links { gap: 6px; }
+.theme-split .nav-links .nav-link { padding: 5px 10px; border-radius: 999px; background-color: transparent; transition: background-color .2s var(--ease-std), color .2s var(--ease-std); }
+.theme-split .nav-links .nav-link:hover { background-color: var(--surface-2); color: var(--text); }
+.theme-split .nav-links .nav-link.is-active:hover { color: var(--link); }
+.theme-split [data-act="clear-unpack"], .theme-split [data-act="clear-pack-result"] { padding: 5px 10px; margin: -5px -10px; border-radius: 999px; background-color: transparent; color: var(--text-2); transition: background-color .2s var(--ease-std), color .2s var(--ease-std); }
+.theme-split [data-act="clear-unpack"]:hover, .theme-split [data-act="clear-pack-result"]:hover { background-color: var(--surface-2); color: var(--text); }
 .doc-preview-card .doc-dl-btn { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 #tj-root .js-lightbox-prev { left: 28px; right: auto; }
 #tj-root .js-lightbox-next { right: 28px; left: auto; }

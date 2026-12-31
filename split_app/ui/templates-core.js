@@ -186,7 +186,7 @@ function algoBlock(state) {
         <div class="input-affix">
           <input type="text" id="tjEncryptPwd" class="text-input js-input-encrypt-pwd" placeholder="留空则不设密码" autocomplete="off" data-input="password" value="${esc(state.password)}">
         </div>
-        <p class="field-helper">设置后文件名形如「【图夹PRO】_密码你的密码_时间.png」（后缀随输出格式为 .png 或 .gif），请牢记密码。</p>
+        <p class="field-helper">文件名形如「【图夹PRO】_密码你的密码_水印文字_时间」（后缀随输出格式为 .png 或 .gif；密码或水印留空则不添加对应段），请牢记密码。</p>
       </div></div>`, state.algorithm === 'stegano', 'js-password-region')}
       <div class="field-row">
         <div class="field-label-row"><label class="field-label" for="tjWatermark">水印文字</label><span class="field-value-badge">高对比自适应</span></div>

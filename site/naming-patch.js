@@ -1,8 +1,8 @@
 /* 作者水印: GitHub作者MadLife77
  * 打包结果命名规则 v2.5（HTML / EXE / APK 三端通用，无外部依赖）
- *  - 动态混淆(极速)      → 【图夹】_年月日时分.gif
- *  - 图夹PRO(防查)       → 【图夹PRO】_年月日时分.gif
- *  - 图夹PRO + 设置密码  → 【图夹PRO】_密码<密码>_年月日时分.gif
+ *  - 动态混淆(极速)      → 【图夹】_[水印<水印>_]年月日时分.<原后缀>
+ *  - 图夹PRO(防查)       → 【图夹PRO】_[水印<水印>_]年月日时分.<原后缀>
+ *  - 图夹PRO + 设置密码  → 【图夹PRO】_[密码<密码>_][水印<水印>_]年月日时分.<原后缀>
  *  - 同名文件递归追加 (1)(2)…
  * 实现方式：拦截 a.download 属性写入并重写文件名，不改动混淆主逻辑。 */
 (function () {
@@ -28,8 +28,16 @@
     return cachedPwd;
   }
 
+  function readWatermark() {
+    try {
+      var el = document.getElementById('watermarkText');
+      if (el && el.value) return safe(el.value);
+    } catch (e) {}
+    return '';
+  }
+
   // 已是新格式则不再改写（防止 setter / setAttribute / Observer 重复处理）
-  var NEW_RE = /^【图夹(?:PRO)?】_(?:密码[\s\S]*?_)?\d{12}(?:\(\d+\))?(\.[A-Za-z0-9]+)?$/;
+  var NEW_RE = /^【图夹(?:PRO)?】_(?:密码[\s\S]*?_)?(?:水印[\s\S]*?_)?\d{12}(?:\(\d+\))?(?:\.[A-Za-z0-9]+)?$/;
 
   function rewrite(oldName) {
     if (typeof oldName !== 'string' || NEW_RE.test(oldName)) return null;
@@ -41,7 +49,8 @@
     if (m) ext = m[1];
     var head = isPro ? P_PRO : P_FAST;
     var mid = '';
-    if (isPro) { var p = readPwd(); if (p) mid = '密码' + p + '_'; }
+    if (isPro) { var p = readPwd(); if (p) mid += '密码' + p + '_'; }
+    var w = readWatermark(); if (w) mid += '水印' + w + '_';
 
     var base = head + mid + stamp();
     var name = base + ext, i = 0;

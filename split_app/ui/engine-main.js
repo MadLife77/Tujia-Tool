@@ -290,6 +290,7 @@ function createInstance(iframe, style, options) {
     if (!['gif', 'png', 'custom'].includes(format)) return;
     if (state.format !== 'custom' && format === 'custom') state.lastRandomFormat = state.format;
     state.format = format;
+    if (IS_PROD) saveCoverFormatPref(format);
     if (format === 'custom' && !state.recent.some(r => r.id === state.selectedRecentId) && state.recent[0]) {
       state.selectedRecentId = state.recent[0].id;
     }
@@ -469,6 +470,7 @@ function createInstance(iframe, style, options) {
       state.selectedRecentId = item.id;
       if (state.format !== 'custom') state.lastRandomFormat = state.format;
       state.format = 'custom';
+      if (IS_PROD) saveCoverFormatPref('custom');
       reconcileRecentList(inst);
       syncCover(inst, true);
       if (state.algorithm === 'stegano') maybeConvertCustom(inst);
@@ -967,6 +969,7 @@ function createInstance(iframe, style, options) {
       doc.querySelectorAll('.js-spec-name').forEach(el => { el.textContent = previewOutputName(state); });
     } else if (key === 'watermark') {
       state.watermark = t.value;
+      doc.querySelectorAll('.js-spec-name').forEach(el => { el.textContent = previewOutputName(state); });
       requestOutputPreview(inst, false);
     }
   });
@@ -1088,7 +1091,7 @@ function createInstance(iframe, style, options) {
   }
 
   syncAll(false);
-  if (prod) prod.randomCover('png', false);
+  if (prod && state.format !== 'custom') prod.randomCover(state.format === 'gif' ? 'gif' : 'png', false);
   requestOutputPreview(inst, true);
   later(updateStickyPreviewTop, 120);
   later(updateStickyPreviewTop, 600);

@@ -28,9 +28,10 @@ function demoUnpackFiles() {
   ];
 }
 function makeInitialState(initialPage, empty) {
+  const startFmt = IS_PROD ? readCoverFormatPref() : 'png';
   return {
     page: PAGE_ORDER.includes(initialPage) ? initialPage : 'pack',
-    format: 'png', lastRandomFormat: 'png', coverIndex: 1, gifIndex: 0,
+    format: startFmt, lastRandomFormat: startFmt === 'gif' ? 'gif' : 'png', coverIndex: 1, gifIndex: 0,
     selectedRecentId: 'rc-a', recent: defaultRecent(),
     algorithm: 'stegano', watermark: '图夹', password: '',
     engineCoverUrl: '',
@@ -118,7 +119,8 @@ function currentCoverInfo(state) {
 function previewOutputName(state) {
   const isPro = state.algorithm === 'stegano';
   const pwd = isPro ? safeFilePart(state.password) : '';
-  return (isPro ? '【图夹PRO】_' : '【图夹】_') + (pwd ? `密码${pwd}_` : '') + stamp12() + outputExtensionForState(state);
+  const wm = safeFilePart(state.watermark);
+  return (isPro ? '【图夹PRO】_' : '【图夹】_') + (pwd ? `密码${pwd}_` : '') + (wm ? `水印${wm}_` : '') + stamp12() + outputExtensionForState(state);
 }
 function uniqueOutputName(inst) {
   const base = previewOutputName(inst.state);
@@ -188,6 +190,24 @@ function readMainTabPref() {
     if (m) return m[1];
   } catch (e) {}
   return 'unpack';
+}
+
+function readCoverFormatPref() {
+  try {
+    const v = window.localStorage.getItem('tujia_cover_format');
+    if (v === 'gif' || v === 'png' || v === 'custom') return v;
+  } catch (e) {}
+  try {
+    const m = document.cookie.match(/(?:^|;\s*)tujia_cover_format=(gif|png|custom)/);
+    if (m) return m[1];
+  } catch (e) {}
+  return 'png';
+}
+
+function saveCoverFormatPref(format) {
+  if (format !== 'gif' && format !== 'png' && format !== 'custom') return;
+  try { window.localStorage.setItem('tujia_cover_format', format); } catch (e) {}
+  try { document.cookie = 'tujia_cover_format=' + format + '; path=/; max-age=31536000'; } catch (e) {}
 }
 
 function saveMainTabPref(page) {
