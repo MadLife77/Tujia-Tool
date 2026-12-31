@@ -73,10 +73,7 @@ function createInstance(iframe, style, options) {
     const btn = doc.querySelector('.mobile-menu-btn');
     if (btn) btn.setAttribute('aria-expanded', String(open));
   }
-  function setAidOpen(open) {
-    const pop = doc.querySelector('.js-aid-popover');
-    if (pop) pop.classList.toggle('is-open', !!open);
-  }
+  function setAidOpen() {}
 
   function switchPage(page, fromOuter) {
     if (!PAGE_ORDER.includes(page)) return;
@@ -341,7 +338,7 @@ function createInstance(iframe, style, options) {
       note.innerHTML = `<span class="spinner" style="width:14px;height:14px;border-width:2px"></span><span>表图正在转化…</span>`;
       tween(note, [{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: TJ_EASE });
     }
-    showToast('表图正在转化（演示）');
+    showToast(IS_PROD ? '表图正在转化为 PNG…' : '表图正在转化（演示）');
     later(() => {
       item.converting = false;
       item.converted = true;
@@ -573,7 +570,7 @@ function createInstance(iframe, style, options) {
       row.hidden = !state.unpackSource;
       if (state.unpackSource) {
         row.querySelectorAll('.js-unpack-source-name').forEach(el => { el.textContent = state.unpackSource.name; });
-        row.querySelectorAll('.js-unpack-source-size').forEach(el => { el.textContent = state.unpackSource.size + ' · 已读取到本地（仅本地预览）'; });
+        row.querySelectorAll('.js-unpack-source-size').forEach(el => { el.textContent = state.unpackSource.size + (IS_PROD ? ' · 已读取到本地' : ' · 已读取到本地（仅本地预览）'); });
         tween(row, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: TJ_EASE });
       }
     });
@@ -736,83 +733,12 @@ function createInstance(iframe, style, options) {
     showToast('已重置为空状态');
   }
 
-  function runPreset(key) {
-    setAidOpen(false);
-    switch (key) {
-      case 'demo':
-        state.files = demoHiddenFiles();
-        state.filesDemo = true;
-        reconcileFileList(inst, true);
-        switchPage('pack');
-        scheduleStickyUpdate();
-        showToast('已填入打包演示数据');
-        break;
-      case 'pack-progress':
-        if (!state.files.length) {
-          state.files = demoHiddenFiles();
-          state.filesDemo = true;
-          reconcileFileList(inst, true);
-        }
-        switchPage('pack');
-        later(() => startPack(false), 120);
-        break;
-      case 'pack-done':
-        if (!state.files.length) {
-          state.files = demoHiddenFiles();
-          state.filesDemo = true;
-          reconcileFileList(inst, true);
-        }
-        switchPage('pack');
-        later(() => startPack(true), 120);
-        break;
-      case 'unpack-progress':
-        switchPage('unpack');
-        later(() => beginUnpack({ name: '夏日旅行图夹_示例.gif', size: '3.46 MB', encrypted: false }), 120);
-        break;
-      case 'unpack-done':
-        state.unpackSource = { name: '夏日旅行图夹_示例.gif', size: '3.46 MB' };
-        state.unpackPreviewUrl = COVER_DATA.covers[0].png;
-        state.unpackProgress = null;
-        setRegionOpen(doc.querySelector('.js-unpack-progress-region'), false);
-        syncUnpackSource();
-        switchPage('unpack');
-        later(() => finishUnpack(true, '已载入解包完成示例，并预选第 1 项'), 120);
-        break;
-      case 'password':
-        inst.waitingPassword = false;
-        inst.pendingPasswordAction = 'standalone';
-        inst.passwordConfirmed = false;
-        state.modalPassword = '';
-        doc.querySelectorAll('.js-modal-pwd-input').forEach(i => { i.value = ''; i.type = 'password'; });
-        doc.querySelectorAll('.js-pwd-error').forEach(el => el.classList.remove('is-visible'));
-        openModal('password');
-        break;
-      case 'announcement':
-        openModal('announcement');
-        break;
-      case 'ios':
-        openModal('ios');
-        break;
-      case 'reset':
-      case 'empty':
-        resetToEmpty();
-        break;
-      default:
-        break;
-    }
-  }
-
   function handleAction(act, el, event) {
     switch (act) {
       case 'nav': switchPage(el.dataset.page); break;
       case 'toggle-nav-drawer': toggleNavDrawer(); break;
       case 'open-modal': openModal(el.dataset.modal); break;
       case 'close-modal': closeModal(); break;
-      case 'toggle-aid': {
-        const pop = doc.querySelector('.js-aid-popover');
-        setAidOpen(pop && !pop.classList.contains('is-open'));
-        break;
-      }
       case 'toggle-block': {
         const key = el.dataset.block;
         const open = !state.openBlocks[key];
@@ -875,6 +801,12 @@ function createInstance(iframe, style, options) {
         if (prod) { prod.downloadPack(); break; }
         if (state.packResult) showToast(`演示模式：正式版此处下载「${state.packResult.name}」`);
         break;
+      case 'download-doc-file': {
+        const id = inst.lightboxItemId || state.previewResultId;
+        const it = (state.unpackFiles || []).find(f => f.id === id);
+        if (it) { if (prod) prod.downloadItem(it.id); else openLightbox(null, it.name, true); }
+        break;
+      }
       case 'preview-pack':
         inst.lightboxSource = 'pack'; inst.lightboxItemId = null;
         if (state.packResult) openLightbox(state.packResult.coverSrc, state.packResult.name, false);
@@ -939,7 +871,9 @@ function createInstance(iframe, style, options) {
         break;
       case 'dismiss-announcement':
         closeModal();
-        showToast('已记录“不再提醒”（预览会话内模拟）');
+        try { localStorage.setItem('tujia_no_announce', '1'); } catch (e) {}
+        closeModal();
+        if (!IS_PROD) showToast('已记录“不再提醒”（预览会话内模拟）');
         break;
       case 'confirm-password': {
         const input = doc.querySelector('.js-modal-pwd-input');
@@ -1000,8 +934,6 @@ function createInstance(iframe, style, options) {
 
 
   listen(doc, 'click', (e) => {
-    const aidBtn = e.target.closest('[data-aid]');
-    if (aidBtn) { runPreset(aidBtn.dataset.aid); return; }
     const actionEl = e.target.closest('[data-act]');
     if (!actionEl) {
       const itemCard = e.target.closest('.result-item[data-result-id]');
@@ -1014,7 +946,6 @@ function createInstance(iframe, style, options) {
           syncUnpackContextPreviewUI(doc, state);
         }
       }
-      if (!e.target.closest('.preview-aid')) setAidOpen(false);
       if (!e.target.closest('.top-nav')) closeNavDrawer();
       return;
     }
@@ -1091,8 +1022,6 @@ function createInstance(iframe, style, options) {
   listen(doc, 'keydown', (e) => {
     if (e.key === 'Escape') {
       if (inst.activeModal) { e.preventDefault(); closeModal(); return; }
-      const pop = doc.querySelector('.aid-popover');
-      if (pop && pop.classList.contains('is-open')) { setAidOpen(false); e.preventDefault(); return; }
       const drawer = doc.querySelector('.js-nav-drawer');
       if (drawer && drawer.classList.contains('is-open')) { closeNavDrawer(); e.preventDefault(); return; }
       if (hooks.onCloseChrome) hooks.onCloseChrome();
@@ -1170,7 +1099,6 @@ function createInstance(iframe, style, options) {
     style, state, prod,
     setPage: (page) => switchPage(page, true),
     getPage: () => state.page,
-    runPreset,
     setMobileSimulation: (flag) => { doc.body.classList.toggle('is-mobile-sim', !!flag); scheduleStickyUpdate(); syncFileScrollState(inst); },
     openModal: (name) => openModal(name),
     showToast,

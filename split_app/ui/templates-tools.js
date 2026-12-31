@@ -91,10 +91,11 @@ function modalsHTML() {
         <button type="button" class="lightbox-nav-btn js-lightbox-next" data-act="lightbox-next" aria-label="下一张" title="下一张" hidden>${icon('chevronRight', 22)}</button>
         <img class="lightbox-img js-lightbox-img" alt="大图预览">
         <div class="doc-preview-card js-doc-preview" hidden>
-          <div class="doc-tag">DOCUMENT PREVIEW · 模拟预览</div>
+          <div class="doc-tag">本地文档预览</div>
           <h4 class="js-doc-preview-title">文件预览</h4>
           <div class="doc-line"></div><div class="doc-line"></div><div class="doc-line short"></div>
-          <p style="font-size:12px;color:#86868b;margin:18px 0 0">非图片文件在正式版中按对应类型提供系统预览。</p>
+          <p class="doc-note-text" style="font-size:12.5px;color:#86868b;margin:18px 0 0">该文件已还原到本地，点击下方按钮保存到设备查看。</p>
+          <button type="button" class="btn btn-primary btn-sm doc-dl-btn" data-act="download-doc-file" style="margin-top:16px">下载该文件</button>
         </div>
       </div>
       <div class="lightbox-toolbar">
@@ -116,26 +117,6 @@ function modalsHTML() {
       </div>
       <button type="button" class="btn btn-secondary" style="width:100%" data-act="close-modal">取消</button>
     </div>
-  </div>`;
-}
-
-function previewAidHTML() {
-  return `<div class="preview-aid">
-    <div class="aid-popover js-aid-popover">
-      <div class="aid-title">原型预览工具（非正式功能）<br>仅切换本地模拟状态，便于检查各种界面。</div>
-      <div class="aid-grid">
-        <button type="button" class="aid-btn" data-aid="demo">填入示例</button>
-        <button type="button" class="aid-btn" data-aid="pack-progress">打包进度中</button>
-        <button type="button" class="aid-btn" data-aid="unpack-progress">解包进度中</button>
-        <button type="button" class="aid-btn" data-aid="pack-done">打包完成态</button>
-        <button type="button" class="aid-btn" data-aid="unpack-done">解包完成态</button>
-        <button type="button" class="aid-btn" data-aid="password">PRO 密码框</button>
-        <button type="button" class="aid-btn" data-aid="announcement">系统公告</button>
-        <button type="button" data-aid="ios" class="aid-btn">iOS 保存说明</button>
-        <button type="button" class="aid-btn aid-reset" data-aid="reset">重置为空白状态</button>
-      </div>
-    </div>
-    <button type="button" class="aid-fab" data-act="toggle-aid"><i></i><span>预览控制台</span></button>
   </div>`;
 }
 
@@ -207,7 +188,6 @@ function buildAppHTML(style, state) {
         </div>
       </main>
       ${footerHTML()}
-      ${previewAidHTML()}
       ${modalsHTML()}
       ${hiddenInputsHTML()}
       <div class="toast-root"><div class="app-toast js-app-toast" role="status" aria-live="polite"></div></div>
