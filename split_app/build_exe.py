@@ -38,12 +38,12 @@ VSVersionInfo(
           '080404B0',
           [StringStruct('CompanyName', 'MadLife77'),
            StringStruct('FileDescription', '图夹工具 v{VERSION}'),
-           StringStruct('FileVersion', '{VERSION}.0'),
+           StringStruct('FileVersion', '{VERSION}'),
            StringStruct('InternalName', 'TujiaSplit'),
            StringStruct('LegalCopyright', 'Copyright (C) MadLife77'),
            StringStruct('OriginalFilename', '图夹工具-Split版.exe'),
            StringStruct('ProductName', '图夹工具'),
-           StringStruct('ProductVersion', '{VERSION}.0')])
+           StringStruct('ProductVersion', '{VERSION}')])
       ]),
     VarFileInfo([VarStruct('Translation', [2052, 1200])])
   ]

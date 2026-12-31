@@ -272,7 +272,12 @@ function saveRecentPrefs(inst) {
     id: it.id, name: it.name || '', ext: it.ext || '.png', rawExt: it.rawExt || it.ext || '.png',
     size: it.size || 0, isVideo: !!it.isVideo, converted: !!it.converted
   }));
-  try { window.localStorage.setItem('tujia_recent_meta', JSON.stringify({ items, selectedRecentId: state.selectedRecentId || '' })); } catch (e) {}
+  const metaJson = JSON.stringify({ items, selectedRecentId: state.selectedRecentId || '' });
+  try { window.localStorage.setItem('tujia_recent_meta', metaJson); } catch (e) {}
+  try {
+    const nb = (window.TujiaNative) || (window.parent && window.parent.TujiaNative);
+    if (nb && typeof nb.setPref === 'function') nb.setPref('tujia_recent_meta', metaJson);
+  } catch (e) {}
   const withUrls = items.map((m, i) => Object.assign({}, m, { _url: (state.recent[i] && typeof state.recent[i].url === 'string') ? state.recent[i].url : '' }));
   writeRecentBlobs(window, withUrls);
 }
@@ -280,7 +285,15 @@ function saveRecentPrefs(inst) {
 function loadRecentPrefsIntoState(inst) {
   if (!IS_PROD) return;
   let meta = null;
-  try { meta = JSON.parse(window.localStorage.getItem('tujia_recent_meta') || 'null'); } catch (e) { meta = null; }
+  let rawMeta = null;
+  try { rawMeta = window.localStorage.getItem('tujia_recent_meta'); } catch (e) {}
+  if (!rawMeta) {
+    try {
+      const nb = (window.TujiaNative) || (window.parent && window.parent.TujiaNative);
+      if (nb && typeof nb.getPref === 'function') rawMeta = nb.getPref('tujia_recent_meta') || null;
+    } catch (e) {}
+  }
+  try { meta = JSON.parse(rawMeta || 'null'); } catch (e) { meta = null; }
   if (!meta || !Array.isArray(meta.items)) return;
   readAllRecentBlobs(window).then(urlMap => {
     const items = meta.items.slice(0, 5).map(m => {

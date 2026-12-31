@@ -1,5 +1,5 @@
 /*
- * 作者水印: GitHub作者MadLife77 — 图夹工具 v2.4.5
+ * 作者水印: GitHub作者MadLife77 — 图夹工具 v3.0.0
  * 软件由 Github作者 MadLife77 整合生成
  */
 package com.tujia.app;
@@ -18,6 +18,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
 import android.util.Base64;
+import android.view.View;
 import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -47,7 +48,15 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        try {
+            if (Build.VERSION.SDK_INT >= 21) getWindow().setStatusBarColor(0xFFF5F5F7);
+            if (Build.VERSION.SDK_INT >= 23) {
+                getWindow().getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+            }
+        } catch (Exception e) { }
         web = new WebView(this);
+        web.setBackgroundColor(0xFFF5F5F7);
         setContentView(web);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -113,7 +122,9 @@ public class MainActivity extends Activity {
                 requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQ_PERM);
             }
         }
-        startServer();
+        /* 直接加载内置资源: file:// 为安全上下文(crypto.subtle可用)且不会被主脚本 domainLock 误跳 about:blank,
+         * 同时 origin 固定, localStorage/IndexedDB 跨启动稳定; ui-patch.js 在 file:// 下通过 TujiaNative 桥识别 APK */
+        web.loadUrl("file:///android_asset/index.html");
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
@@ -287,64 +298,4 @@ public class MainActivity extends Activity {
         }}).start();
     }
 
-    private byte[] readAsset(String name) throws IOException {
-        InputStream is = getAssets().open(name);
-        ByteArrayOutputStream bos = new ByteArrayOutputStream();
-        byte[] buf = new byte[8192]; int n;
-        while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
-        is.close();
-        return bos.toByteArray();
-    }
-
-    private void startServer() {
-        new Thread(new Runnable() { public void run() {
-            try {
-                final byte[] html = readAsset("index.html");
-                InetAddress loopback = InetAddress.getByName("127.0.0.1");
-                int[] ports = new int[]{18976, 18977, 18978, 18979, 18980};
-                ServerSocket chosen = null;
-                for (int candidate : ports) {
-                    try { chosen = new ServerSocket(candidate, 16, loopback); break; }
-                    catch (Exception ignored) { }
-                }
-                if (chosen == null) chosen = new ServerSocket(0, 16, loopback);
-                final ServerSocket server = chosen;
-                final int port = server.getLocalPort();
-                runOnUiThread(new Runnable() { public void run() {
-                    web.loadUrl("http://127.0.0.1:" + port + "/index.html");
-                }});
-                while (true) {
-                    Socket c = server.accept();
-                    try {
-                        BufferedReader in = new BufferedReader(new InputStreamReader(c.getInputStream()));
-                        String line = in.readLine(), h;
-                        while ((h = in.readLine()) != null && !h.isEmpty()) { }
-                        String path = "";
-                        if (line != null && line.startsWith("GET ")) {
-                            String[] parts = line.split(" ");
-                            if (parts.length > 1) path = parts[1];
-                        }
-                        boolean ok = path.equals("/") || path.startsWith("/index.html");
-                        OutputStream out = c.getOutputStream();
-                        if (ok) {
-                            String head = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: " + html.length + "\r\nConnection: close\r\n\r\n";
-                            out.write(head.getBytes("UTF-8"));
-                            out.write(html);
-                        } else {
-                            String body = "Not Found";
-                            String head = "HTTP/1.1 404 Not Found\r\nContent-Type: text/plain\r\nContent-Length: " + body.length() + "\r\nConnection: close\r\n\r\n";
-                            out.write(head.getBytes("UTF-8"));
-                            out.write(body.getBytes("UTF-8"));
-                        }
-                        out.flush();
-                    } catch (Exception e) { }
-                    finally { try { c.close(); } catch (Exception e) { } }
-                }
-            } catch (Exception e) {
-                runOnUiThread(new Runnable() { public void run() {
-                    web.loadUrl("file:///android_asset/index.html");
-                }});
-            }
-        }}).start();
-    }
 }

@@ -1437,7 +1437,12 @@ function saveRecentPrefs(inst) {
     id: it.id, name: it.name || '', ext: it.ext || '.png', rawExt: it.rawExt || it.ext || '.png',
     size: it.size || 0, isVideo: !!it.isVideo, converted: !!it.converted
   }));
-  try { window.localStorage.setItem('tujia_recent_meta', JSON.stringify({ items, selectedRecentId: state.selectedRecentId || '' })); } catch (e) {}
+  const metaJson = JSON.stringify({ items, selectedRecentId: state.selectedRecentId || '' });
+  try { window.localStorage.setItem('tujia_recent_meta', metaJson); } catch (e) {}
+  try {
+    const nb = (window.TujiaNative) || (window.parent && window.parent.TujiaNative);
+    if (nb && typeof nb.setPref === 'function') nb.setPref('tujia_recent_meta', metaJson);
+  } catch (e) {}
   const withUrls = items.map((m, i) => Object.assign({}, m, { _url: (state.recent[i] && typeof state.recent[i].url === 'string') ? state.recent[i].url : '' }));
   writeRecentBlobs(window, withUrls);
 }
@@ -1445,7 +1450,15 @@ function saveRecentPrefs(inst) {
 function loadRecentPrefsIntoState(inst) {
   if (!IS_PROD) return;
   let meta = null;
-  try { meta = JSON.parse(window.localStorage.getItem('tujia_recent_meta') || 'null'); } catch (e) { meta = null; }
+  let rawMeta = null;
+  try { rawMeta = window.localStorage.getItem('tujia_recent_meta'); } catch (e) {}
+  if (!rawMeta) {
+    try {
+      const nb = (window.TujiaNative) || (window.parent && window.parent.TujiaNative);
+      if (nb && typeof nb.getPref === 'function') rawMeta = nb.getPref('tujia_recent_meta') || null;
+    } catch (e) {}
+  }
+  try { meta = JSON.parse(rawMeta || 'null'); } catch (e) { meta = null; }
   if (!meta || !Array.isArray(meta.items)) return;
   readAllRecentBlobs(window).then(urlMap => {
     const items = meta.items.slice(0, 5).map(m => {
@@ -2840,8 +2853,56 @@ function createProdActions(ctx) {
   const { inst, win, doc, state, later, clearSlot, showToast, openModal, closeModal, switchPage, openLightbox, syncCover, syncPackResultClean, scheduleStickyUpdate } = ctx;
   const bridge = () => (win.parent && win.parent.TjEngine) || window.TjEngine;
 
+  const NATIVE_CHUNK_BYTES = 1024 * 1024;
+
+  function nativeSaveBridge() {
+    try {
+      const list = [window, window.parent, win, win.parent];
+      for (const w of list) {
+        const n = w && w.TujiaNative;
+        if (n && typeof n.beginSave === 'function' && typeof n.appendChunk === 'function' && typeof n.endSave === 'function') return n;
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function readSliceBase64(slice) {
+    return new Promise((resolve, reject) => {
+      try {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result || '').split(',').pop() || '');
+        fr.onerror = () => reject(new Error('读取保存数据失败'));
+        fr.readAsDataURL(slice);
+      } catch (e) { reject(e); }
+    });
+  }
+
+  async function saveBlobNative(nb, blob, name) {
+    const safeName = String(name || ('tujia_' + Date.now() + '.bin')).replace(/[\\/:*?"<>|\r\n]/g, '_');
+    const size = blob.size || 0;
+    const total = Math.max(1, Math.ceil(size / NATIVE_CHUNK_BYTES));
+    nb.beginSave(safeName, String(total));
+    try {
+      for (let i = 0, off = 0; i < total; i++, off += NATIVE_CHUNK_BYTES) {
+        const slice = blob.slice(off, Math.min(size, off + NATIVE_CHUNK_BYTES));
+        const b64 = await readSliceBase64(slice);
+        nb.appendChunk(b64);
+      }
+      nb.endSave();
+      return true;
+    } catch (err) {
+      try { if (typeof nb.saveFail === 'function') nb.saveFail(String((err && err.message) || err)); } catch (e) {}
+      return false;
+    }
+  }
+
   function saveBlob(blob, name) {
     if (!blob) return false;
+    const nb = nativeSaveBridge();
+    if (nb) {
+      inst.nativeSaveQueue = (inst.nativeSaveQueue || Promise.resolve()).then(() => saveBlobNative(nb, blob, name)).catch(() => {});
+      return true;
+    }
     const hostWin = (win.parent && win.parent.URL) ? win.parent : win;
     const hostDoc = hostWin.document;
     const url = hostWin.URL.createObjectURL(blob);
