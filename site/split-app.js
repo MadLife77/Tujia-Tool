@@ -518,7 +518,7 @@ function modalsHTML() {
         <input type="text" class="text-input js-modal-pwd-input" data-modal-input="password" placeholder="请输入图夹密码" autocomplete="off">
       </div>
       <p class="field-error js-pwd-error">请输入密码后再确认解密</p>
-      ${IS_PROD ? '<p class="field-helper" style="margin-top:10px">密码为明文输入，请核对后点击「确认解密」</p>' : '<div class="demo-fill-row"><span>预览体验可任意填写</span><button type="button" class="text-btn" data-act="fill-demo-pwd">填入演示密码</button></div>'}
+      ${IS_PROD ? '<p class="field-helper js-modal-pwd-file" style="margin-top:10px;word-break:break-all"></p>' : '<div class="demo-fill-row"><span>预览体验可任意填写</span><button type="button" class="text-btn" data-act="fill-demo-pwd">填入演示密码</button></div>'}
       <div class="sheet-actions" style="margin-top:20px">
         <button type="button" class="btn btn-secondary" data-act="close-modal">取消</button>
         <button type="button" class="btn btn-primary" data-act="confirm-password">确认解密</button>
@@ -1201,7 +1201,7 @@ function makeInitialState(initialPage, empty) {
     algorithm: 'stegano', watermark: '图夹', password: '',
     engineCoverUrl: '',
     files: (empty || IS_PROD) ? [] : demoHiddenFiles(), filesDemo: !(empty || IS_PROD),
-    packResult: null, unpackSource: null, unpackDone: false, unpackFiles: [],
+    packResult: null, unpackSource: null, unpackDone: false, unpackError: '', unpackFiles: [],
     packProgress: null, unpackProgress: null,
     openBlocks: { cover: true, files: true, algo: true, source: true },
     previewResultId: null, unpackPreviewUrl: '',
@@ -1662,10 +1662,10 @@ function syncUnpackContextPreviewUI(doc, state) {
   }
   const title = active ? active.name : (state.unpackSource ? state.unpackSource.name : '示例表图预览');
   card.querySelectorAll('.js-unpack-context-name').forEach(el => { el.textContent = title; });
-  const statusText = state.unpackProgress ? '正在解析…' : (state.unpackDone ? '加载完成' : (state.unpackSource ? '本地图片已载入' : '待选择图片'));
-  card.querySelectorAll('.js-unpack-context-status').forEach(el => { el.textContent = statusText; });
+  const statusText = state.unpackError ? '解密失败' : (state.unpackProgress ? '正在解析…' : (state.unpackDone ? '加载完成' : (state.unpackSource ? '本地图片已载入' : '待选择图片')));
+  card.querySelectorAll('.js-unpack-context-status').forEach(el => { el.textContent = statusText; el.style.color = state.unpackError ? '#d70015' : ''; });
   const selectedCount = state.unpackFiles.filter(f => f.selected).length;
-  const metaText = state.unpackFiles.length ? `${state.unpackFiles.length} 个结果 · 已选 ${selectedCount} 个` : (state.unpackSource ? '解析完成后显示结果' : '选择图夹图片开始');
+  const metaText = state.unpackError ? state.unpackError : (state.unpackFiles.length ? `${state.unpackFiles.length} 个结果 · 已选 ${selectedCount} 个` : (state.unpackSource ? '解析完成后显示结果' : '选择图夹图片开始'));
   card.querySelectorAll('.js-unpack-context-count').forEach(el => { el.textContent = metaText; });
 }
 
@@ -2508,6 +2508,7 @@ function createInstance(iframe, style, options) {
       case 'clear-unpack': {
         state.unpackSource = null;
         state.unpackDone = false;
+        state.unpackError = '';
         state.unpackFiles = [];
         state.previewResultId = null;
         clearSlot('unpackInterval');
@@ -2906,12 +2907,20 @@ function createProdActions(ctx) {
     clearSlot('unpackInterval');
     state.unpackSource = { name: file.name || '本地图夹图片', size: fmtBytes(file.size || 0) };
     state.unpackDone = false;
+    state.unpackError = '';
     state.unpackFiles = [];
     state.previewResultId = null;
     state.unpackProgress = { pct: 0 };
     state.unpackPreviewUrl = (file.type && file.type.indexOf('image/') === 0) ? win.URL.createObjectURL(file) : COVER_DATA.covers[0].png;
     ctx.syncUnpackSource();
     reconcileUnpackList(inst, false);
+    const startEmptyTitle = doc.querySelector('.js-unpack-empty-region h4');
+    const startEmptyP = doc.querySelector('.js-unpack-empty-region p');
+    const startEmptyIcon = doc.querySelector('.js-unpack-empty-region .empty-icon');
+    if (startEmptyTitle) { startEmptyTitle.textContent = '正在本地解析图夹…'; startEmptyTitle.style.color = ''; }
+    if (startEmptyP) { startEmptyP.textContent = '正在读取并校验图夹文件…'; startEmptyP.style.color = ''; }
+    if (startEmptyIcon) startEmptyIcon.style.color = '';
+    setRegionOpen(doc.querySelector('.js-unpack-empty-region'), true);
     syncUnpackContextPreviewUI(doc, state);
     setRegionOpen(doc.querySelector('.js-unpack-progress-region'), true);
     paintProgressBar(doc, 'unpack', 6, '正在读取本地文件…', '');
@@ -2935,6 +2944,7 @@ function createProdActions(ctx) {
           }
           inst.prodPwdResolve = resolve;
           inst.prodPwdReject = reject;
+          doc.querySelectorAll('.js-modal-pwd-file').forEach(el => { el.textContent = file.name || (state.unpackSource && state.unpackSource.name) || '当前图夹文件'; });
           doc.querySelectorAll('.js-unpack-progress-label').forEach(el => { el.textContent = '识别到图夹PRO密码保护，等待输入密码'; });
           openModal('password');
         })
@@ -2977,10 +2987,26 @@ function createProdActions(ctx) {
       inst.waitingPassword = false;
       setRegionOpen(doc.querySelector('.js-unpack-progress-region'), false);
       if (inst.activeModal === 'password') { inst.passwordConfirmed = true; closeModal(); }
-      const msg = (err && err.message) || '解包失败';
+      const msg = (err && err.message) || '解密失败';
+      const cancelled = msg.indexOf('取消') >= 0;
       const emptyTitle = doc.querySelector('.js-unpack-empty-region h4');
-      if (emptyTitle) emptyTitle.textContent = msg.indexOf('取消') >= 0 ? '解包结果将显示在这里' : ('解包未完成：' + String(msg).slice(0, 50));
-      if (msg.indexOf('取消') < 0) showToast('解包失败：' + msg);
+      const emptyP = doc.querySelector('.js-unpack-empty-region p');
+      const emptyIcon = doc.querySelector('.js-unpack-empty-region .empty-icon');
+      setRegionOpen(doc.querySelector('.js-unpack-empty-region'), true);
+      if (cancelled) {
+        state.unpackError = '';
+        if (emptyTitle) { emptyTitle.textContent = '解包结果将显示在这里'; emptyTitle.style.color = ''; }
+        if (emptyP) { emptyP.textContent = '选择一张本地图夹图片开始解析。'; emptyP.style.color = ''; }
+        if (emptyIcon) emptyIcon.style.color = '';
+      } else {
+        const reason = String(msg).replace(/^解密失败[:：]\s*/, '').replace(/^解包失败[:：]\s*/, '').slice(0, 60) || '非图夹图片';
+        state.unpackError = reason;
+        if (emptyTitle) { emptyTitle.textContent = '解密失败'; emptyTitle.style.color = '#d70015'; }
+        if (emptyP) { emptyP.textContent = reason; emptyP.style.color = '#d70015'; }
+        if (emptyIcon) emptyIcon.style.color = '#d70015';
+        showToast('解密失败：' + reason);
+      }
+      syncUnpackContextPreviewUI(doc, state);
       scheduleStickyUpdate();
     } finally {
       inst.prodUnpackBusy = false;

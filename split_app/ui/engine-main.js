@@ -836,6 +836,7 @@ function createInstance(iframe, style, options) {
       case 'clear-unpack': {
         state.unpackSource = null;
         state.unpackDone = false;
+        state.unpackError = '';
         state.unpackFiles = [];
         state.previewResultId = null;
         clearSlot('unpackInterval');

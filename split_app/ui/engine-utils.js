@@ -36,7 +36,7 @@ function makeInitialState(initialPage, empty) {
     algorithm: 'stegano', watermark: '图夹', password: '',
     engineCoverUrl: '',
     files: (empty || IS_PROD) ? [] : demoHiddenFiles(), filesDemo: !(empty || IS_PROD),
-    packResult: null, unpackSource: null, unpackDone: false, unpackFiles: [],
+    packResult: null, unpackSource: null, unpackDone: false, unpackError: '', unpackFiles: [],
     packProgress: null, unpackProgress: null,
     openBlocks: { cover: true, files: true, algo: true, source: true },
     previewResultId: null, unpackPreviewUrl: '',
@@ -497,9 +497,9 @@ function syncUnpackContextPreviewUI(doc, state) {
   }
   const title = active ? active.name : (state.unpackSource ? state.unpackSource.name : '示例表图预览');
   card.querySelectorAll('.js-unpack-context-name').forEach(el => { el.textContent = title; });
-  const statusText = state.unpackProgress ? '正在解析…' : (state.unpackDone ? '加载完成' : (state.unpackSource ? '本地图片已载入' : '待选择图片'));
-  card.querySelectorAll('.js-unpack-context-status').forEach(el => { el.textContent = statusText; });
+  const statusText = state.unpackError ? '解密失败' : (state.unpackProgress ? '正在解析…' : (state.unpackDone ? '加载完成' : (state.unpackSource ? '本地图片已载入' : '待选择图片')));
+  card.querySelectorAll('.js-unpack-context-status').forEach(el => { el.textContent = statusText; el.style.color = state.unpackError ? '#d70015' : ''; });
   const selectedCount = state.unpackFiles.filter(f => f.selected).length;
-  const metaText = state.unpackFiles.length ? `${state.unpackFiles.length} 个结果 · 已选 ${selectedCount} 个` : (state.unpackSource ? '解析完成后显示结果' : '选择图夹图片开始');
+  const metaText = state.unpackError ? state.unpackError : (state.unpackFiles.length ? `${state.unpackFiles.length} 个结果 · 已选 ${selectedCount} 个` : (state.unpackSource ? '解析完成后显示结果' : '选择图夹图片开始'));
   card.querySelectorAll('.js-unpack-context-count').forEach(el => { el.textContent = metaText; });
 }

@@ -52,7 +52,7 @@ function modalsHTML() {
         <input type="text" class="text-input js-modal-pwd-input" data-modal-input="password" placeholder="请输入图夹密码" autocomplete="off">
       </div>
       <p class="field-error js-pwd-error">请输入密码后再确认解密</p>
-      ${IS_PROD ? '<p class="field-helper" style="margin-top:10px">密码为明文输入，请核对后点击「确认解密」</p>' : '<div class="demo-fill-row"><span>预览体验可任意填写</span><button type="button" class="text-btn" data-act="fill-demo-pwd">填入演示密码</button></div>'}
+      ${IS_PROD ? '<p class="field-helper js-modal-pwd-file" style="margin-top:10px;word-break:break-all"></p>' : '<div class="demo-fill-row"><span>预览体验可任意填写</span><button type="button" class="text-btn" data-act="fill-demo-pwd">填入演示密码</button></div>'}
       <div class="sheet-actions" style="margin-top:20px">
         <button type="button" class="btn btn-secondary" data-act="close-modal">取消</button>
         <button type="button" class="btn btn-primary" data-act="confirm-password">确认解密</button>

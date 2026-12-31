@@ -150,6 +150,8 @@
 
     async pack(opts) {
       window.__tjLastAlert = '';
+      window.__tjNotyLast = { text: '', ts: 0 };
+      document.querySelectorAll('.noty_bar').forEach(n => { try { n.remove(); } catch (e) {} });
       const coverFile = await makeCoverFile(opts.coverUrl, opts.coverExt);
       await clearEngineFiles();
       setInputFiles($('targetFile'), opts.files || []);
@@ -185,8 +187,7 @@
           }
         }
         if (window.__tjLastAlert) throw new Error(window.__tjLastAlert);
-        const errNoty = Array.from(document.querySelectorAll('.noty_bar')).filter(n => visible(n) && /error|red/i.test(n.className)).map(n => n.textContent.trim())[0];
-        if (errNoty) throw new Error(errNoty.slice(0, 100));
+        if (window.__tjNotyLast && window.__tjNotyLast.ts >= t0 && /失败|错误/.test(window.__tjNotyLast.text)) throw new Error(window.__tjNotyLast.text.slice(0, 80));
         await sleep(120);
       }
       throw new Error('打包超时，请重试');
@@ -194,6 +195,8 @@
 
     async unpack(file, opts) {
       window.__tjLastAlert = '';
+      window.__tjNotyLast = { text: '', ts: 0 };
+      document.querySelectorAll('.noty_bar').forEach(n => { try { n.remove(); } catch (e) {} });
       const clearUnpack = $('clearUnpackResult');
       if (clearUnpack && getComputedStyle(clearUnpack).display !== 'none') clearUnpack.click();
       setInputFiles($('localDecryptInput'), [file]);
@@ -242,12 +245,42 @@
           }
           if (out.length) return { ok: true, files: out };
         }
+        const urText = $('unpackResult') ? ($('unpackResult').innerText || $('unpackResult').textContent || '') : '';
+        if (items.length === 0 && urText.indexOf('解密失败') >= 0 && !visiblePwdInput()) {
+          const lines = urText.split(/\n+/).map(s => s.trim()).filter(Boolean);
+          const reasonLine = lines.find(s => /非原图|非图夹/.test(s)) || lines.find(s => !/解密失败|解密中|正在|加载|解包结果/.test(s)) || '非图夹图片';
+          throw new Error(reasonLine);
+        }
+        const nt = window.__tjNotyLast;
+        if (nt && nt.ts >= t0 && nt.text && !visiblePwdInput() && nt.text.indexOf('非原图或非图夹') >= 0) {
+          throw new Error('非原图或非图夹');
+        }
         if (window.__tjLastAlert && !visiblePwdInput()) throw new Error(window.__tjLastAlert);
         await sleep(120);
       }
       throw new Error('解包超时或不是有效的图夹文件');
     }
   };
+
+  window.__tjNotyLast = { text: '', ts: 0 };
+  try {
+    const noticeObserver = new MutationObserver(records => {
+      for (const r of records) {
+        if (!r.addedNodes) continue;
+        for (const n of r.addedNodes) {
+          if (!n || n.nodeType !== 1) continue;
+          const isBar = n.classList && (n.classList.contains('noty_bar') || n.classList.contains('noty_cont'));
+          const barChild = n.querySelector ? n.querySelector('.noty_bar') : null;
+          if (isBar || barChild) {
+            const el = (n.querySelector && n.querySelector('.noty_body')) || (n.classList && n.classList.contains('noty_bar') ? n : barChild) || n;
+            const txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+            if (txt) window.__tjNotyLast = { text: txt, ts: Date.now() };
+          }
+        }
+      }
+    });
+    noticeObserver.observe(document.body || document.documentElement, { childList: true, subtree: true });
+  } catch (e) {}
 
   window.TjEngine = TjEngine;
 })();
