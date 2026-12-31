@@ -175,7 +175,25 @@ function syncNavState(inst) {
     const on = b.dataset.page === state.page;
     b.classList.toggle('is-active', on);
   });
-  doc.querySelectorAll('.js-mode-seg').forEach(seg => syncSegControl(seg, state.page === 'unpack' ? 1 : 0));
+  doc.querySelectorAll('.js-mode-seg').forEach(seg => syncSegControl(seg, state.page === 'unpack' ? 0 : 1));
+}
+
+function readMainTabPref() {
+  try {
+    const v = window.localStorage.getItem('tujia_main_tab');
+    if (v === 'pack' || v === 'unpack') return v;
+  } catch (e) {}
+  try {
+    const m = document.cookie.match(/(?:^|;\s*)tujia_main_tab=(pack|unpack)/);
+    if (m) return m[1];
+  } catch (e) {}
+  return 'unpack';
+}
+
+function saveMainTabPref(page) {
+  if (page !== 'pack' && page !== 'unpack') return;
+  try { window.localStorage.setItem('tujia_main_tab', page); } catch (e) {}
+  try { document.cookie = 'tujia_main_tab=' + page + '; path=/; max-age=31536000'; } catch (e) {}
 }
 
 function syncCover(inst, animate) {

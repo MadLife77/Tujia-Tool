@@ -98,12 +98,15 @@ def main():
 
     engine_script_tags = '\n'.join('<script>\n' + s + '\n</script>' for s in scripts if s.strip())
 
+    import base64 as _b64
+    favicon_uri = 'data:image/png;base64,' + _b64.b64encode((ROOT / 'assets' / 'icon.png').read_bytes()).decode('ascii')
     html = f'''<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
+<link id="tj-brand-favicon" rel="icon" type="image/png" href="{favicon_uri}">
 <title>图夹工具 · Apple 工作台</title>
 <script>window.__TJ_PROD__ = true;</script>
 {chr(10).join(styles)}
@@ -122,6 +125,18 @@ html, body {{ margin: 0 !important; padding: 0 !important; overflow: hidden !imp
 </script>
 <script>
 {combined_ui_js}
+</script>
+<script>
+(function() {{
+  function keepBrandIcon() {{
+    var mine = document.getElementById('tj-brand-favicon');
+    document.querySelectorAll('link[rel~="icon"]').forEach(function(l) {{ if (l !== mine) l.remove(); }});
+    if (mine && document.head.lastElementChild !== mine) document.head.appendChild(mine);
+  }}
+  keepBrandIcon();
+  document.addEventListener('DOMContentLoaded', keepBrandIcon);
+  window.addEventListener('load', keepBrandIcon);
+}})();
 </script>
 </body>
 </html>

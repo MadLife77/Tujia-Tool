@@ -3,7 +3,7 @@ const PAGE_META = {
   unpack: { nav: '图片解包', short: '解包', icon: 'unlock' },
   guide: { nav: '使用须知', short: '须知', icon: 'info' }
 };
-const PAGE_ORDER = ['pack', 'unpack', 'guide'];
+const PAGE_ORDER = ['unpack', 'pack', 'guide'];
 
 function collapseRegion(inner, open, cls) {
   return `<div class="collapse-region ${cls || ''} ${open ? 'is-open' : ''}" ${open ? '' : 'inert'}><div class="collapse-inner">${inner}</div></div>`;
@@ -22,11 +22,11 @@ function blockSection(key, title, sub, body, open, extraClass, footnote) {
   </section>`;
 }
 function modeSwitchSeg(activePage) {
-  const idx = activePage === 'unpack' ? 1 : 0;
+  const idx = activePage === 'unpack' ? 0 : 1;
   return `<div class="seg-control js-mode-seg" style="--seg-count:2" role="group" aria-label="切换打包或解包">
     <span class="seg-thumb" style="transform:translateX(${idx * 100}%)"></span>
-    <button type="button" class="${idx === 0 ? 'is-active' : ''}" data-act="nav" data-page="pack" aria-pressed="${idx === 0}">制作图夹</button>
-    <button type="button" class="${idx === 1 ? 'is-active' : ''}" data-act="nav" data-page="unpack" aria-pressed="${idx === 1}">图片解包</button>
+    <button type="button" class="${idx === 0 ? 'is-active' : ''}" data-act="nav" data-page="unpack" aria-pressed="${idx === 0}">图片解包</button>
+    <button type="button" class="${idx === 1 ? 'is-active' : ''}" data-act="nav" data-page="pack" aria-pressed="${idx === 1}">制作图夹</button>
   </div>`;
 }
 function viewHead(style, page) {
@@ -305,7 +305,7 @@ function unpackResultCard() {
       ${collapseRegion(`<div class="empty-state">
         <div class="empty-icon">${icon('box', 25)}</div>
         <h4>解包结果将显示在这里</h4>
-        <p>选择一张本地图夹图片，或点击上方示例体验完整解包流程。</p>
+        <p>${IS_PROD ? '选择一张本地图夹图片开始解析。' : '选择一张本地图夹图片，或点击上方示例体验完整解包流程。'}</p>
       </div>`, true, 'js-unpack-empty-region')}
     </div>
   </section>`;

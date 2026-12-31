@@ -135,9 +135,8 @@ svg { flex: none; }
 
 /* Page transitions */
 .page-stage { position: relative; width: 100%; }
-.page-view { transition: opacity .5s var(--ease-std), transform .56s var(--ease-spring); }
-.page-view.is-leaving { position: absolute; top: 0; left: 0; width: 100%; pointer-events: none; z-index: 0; opacity: 0; transform: translateY(-8px); transition: opacity .24s var(--ease-std), transform .3s var(--ease-std); }
-.page-view.is-entering { opacity: 0; transform: translateY(14px); }
+.page-view { position: relative; }
+.page-view.is-leaving { position: absolute; top: 0; left: 0; right: 0; margin: 0 auto; width: 100%; pointer-events: none; z-index: 2; }
 .is-booting .page-view:not([hidden]) .anim-in { opacity: 0; transform: translateY(14px); }
 .is-ready .anim-in { opacity: 1; transform: none; transition: opacity .56s var(--ease-std) var(--d, 0ms), transform .64s var(--ease-spring) var(--d, 0ms); }
 

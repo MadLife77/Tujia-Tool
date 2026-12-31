@@ -4,7 +4,8 @@ function createInstance(iframe, style, options) {
   const win = iframe.contentWindow;
   const doc = iframe.contentDocument;
   const ac = new win.AbortController();
-  const state = makeInitialState(opts.initialPage || 'pack', false);
+  const initialPage = IS_PROD ? readMainTabPref() : (opts.initialPage || 'pack');
+  const state = makeInitialState(initialPage, false);
   const rootMount = doc.getElementById('app-mount');
   rootMount.innerHTML = buildAppHTML(style, state);
   hydrateStaticImages(doc);
@@ -85,40 +86,68 @@ function createInstance(iframe, style, options) {
     const stage = doc.querySelector('.js-page-stage');
     const next = stage.querySelector(`.page-view[data-view="${page}"]`);
     if (!next) return;
-    if (inst.pageSwitchTimer) { win.clearTimeout(inst.pageSwitchTimer); inst.timers.delete(inst.pageSwitchTimer); }
-    stage.querySelectorAll('.page-view.is-leaving').forEach(v => { v.hidden = true; v.classList.remove('is-leaving'); });
-    const current = Array.from(stage.querySelectorAll('.page-view')).find(v => !v.hidden && v !== next);
+    const views = Array.from(stage.querySelectorAll('.page-view'));
+    const current = views.find(v => !v.hidden) || null;
+    const currentOp = current ? (parseFloat(getComputedStyle(current).opacity) || 1) : 1;
+
+    const token = (inst.pageSwitchToken = (inst.pageSwitchToken || 0) + 1);
+    if (inst.pageAnims) inst.pageAnims.forEach(a => { try { a.cancel(); } catch (e) {} });
+    inst.pageAnims = [];
+    if (inst.pageSwitchTimer) { win.clearTimeout(inst.pageSwitchTimer); inst.timers.delete(inst.pageSwitchTimer); inst.pageSwitchTimer = null; }
+
+    views.forEach(v => {
+      v.classList.remove('is-leaving', 'is-entering');
+      if (v !== current && v !== next) v.hidden = true;
+    });
+
     state.page = page;
+    if (IS_PROD) saveMainTabPref(page);
     syncNavState(inst);
     later(updateStickyPreviewTop, 30);
-    if (!current) {
-      next.hidden = false;
-      next.classList.remove('is-entering');
-      win.scrollTo({ top: 0, behavior: 'smooth' });
+
+    if (!current || current === next || reducedMotion(win) || typeof next.animate !== 'function') {
+      views.forEach(v => { v.hidden = v !== next; });
+      stage.style.overflow = '';
+      win.scrollTo({ top: 0, behavior: 'instant' });
+      scheduleStickyUpdate();
       if (hooks.onPageChange && !fromOuter) hooks.onPageChange(page);
       return;
     }
-    if (current === next) {
-      win.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
+
     const oldHeight = stage.offsetHeight;
     current.classList.add('is-leaving');
-    next.hidden = false;
-    next.classList.add('is-entering');
-    const newHeight = next.offsetHeight;
     stage.style.overflow = 'hidden';
-    if (typeof stage.animate === 'function') {
-      stage.animate([{ height: oldHeight + 'px' }, { height: newHeight + 'px' }], { duration: 480, easing: TJ_SPRING });
-    }
-    win.requestAnimationFrame(() => win.requestAnimationFrame(() => next.classList.remove('is-entering')));
-    inst.pageSwitchTimer = later(() => {
+
+    const outAnim = current.animate([
+      { opacity: currentOp, transform: 'translateY(0)' },
+      { opacity: 0, transform: 'translateY(-6px)' }
+    ], { duration: 170, easing: 'cubic-bezier(0.4,0,1,1)' });
+    inst.pageAnims.push(outAnim);
+
+    outAnim.finished.then(() => {
+      if (token !== inst.pageSwitchToken) return;
       current.hidden = true;
       current.classList.remove('is-leaving');
-      stage.style.overflow = '';
-    }, 520);
-    win.scrollTo({ top: 0, behavior: 'smooth' });
-    if (hooks.onPageChange && !fromOuter) hooks.onPageChange(page);
+
+      next.hidden = false;
+      const newHeight = next.offsetHeight;
+      const hAnim = stage.animate([{ height: oldHeight + 'px' }, { height: newHeight + 'px' }], { duration: 320, easing: TJ_EASE });
+      const inAnim = next.animate([
+        { opacity: 0, transform: 'translateY(10px)' },
+        { opacity: 1, transform: 'translateY(0)' }
+      ], { duration: 330, easing: TJ_SPRING });
+      inst.pageAnims.push(hAnim, inAnim);
+      win.scrollTo({ top: 0, behavior: 'instant' });
+      inAnim.finished.then(() => {
+        if (token !== inst.pageSwitchToken) return;
+        stage.style.overflow = '';
+        inst.pageAnims = [];
+        scheduleStickyUpdate();
+      }).catch(() => {});
+      scheduleStickyUpdate();
+      if (hooks.onPageChange && !fromOuter) hooks.onPageChange(page);
+    }).catch(() => {});
+    scheduleStickyUpdate();
   }
 
   function openModal(name) {
