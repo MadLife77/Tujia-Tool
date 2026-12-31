@@ -4,7 +4,7 @@
 
 - **当前版本**：v3.0.0
 - **支持平台**：Windows 桌面端（EXE）、全平台浏览器网页版（HTML）、Android 移动端（APK）
-- **最新版下载**：[前往 GitHub Releases 下载 v3.0.0](https://github.com/MadLife77/Tujia-Tool/releases/tag/v3.0.0)
+- ⬇️ **下载发布版本请前往：** 👉 [⬇ 下载最新版 图夹工具 v3.0.0](https://github.com/MadLife77/Tujia-Tool/releases/tag/v3.0.0)
 - **永久域名**：https://tj.qdqqd.com ｜ **使用指南 / 视频教学**：https://tj.qdqqd.com/help
 - **作者**：Github 作者 **MadLife77** 整合生成
 
