@@ -12,6 +12,8 @@ const ICON_PATHS = {
   shield: '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/>',
   check: '<path d="m5 12.5 4.2 4.2L19 7"/>',
   chevronDown: '<path d="m6 9 6 6 6-6"/>',
+  chevronUp: '<path d="m18 15-6-6-6 6"/>',
+  chevronLeft: '<path d="m15 18-6-6 6-6"/>',
   chevronRight: '<path d="m9 6 6 6-6 6"/>',
   arrowRight: '<path d="M4 12h16m-6-6 6 6-6 6"/>',
   arrowLeft: '<path d="M20 12H4m6-6-6 6 6 6"/>',

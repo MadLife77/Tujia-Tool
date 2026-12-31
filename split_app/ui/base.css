@@ -248,6 +248,24 @@ body.is-mobile-sim .drop-zone.is-dragover { transform: none; }
 .file-scroll-btn:disabled { opacity: .3; cursor: default; }
 .file-row-thumb { width: 38px; height: 38px; border-radius: 10px; overflow: hidden; flex: none; background: var(--surface); box-shadow: 0 1px 4px rgba(0,0,0,.08); display: block; }
 .file-row-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Unified list rails (hidden files & unpack results) with 1s idle auto-hide */
+.file-scroll-rail { transition: opacity .15s var(--ease-std), transform .16s var(--ease-std); }
+.file-scroll-rail.is-idle { opacity: 0; transform: translateX(4px) scaleY(.95); pointer-events: none; }
+.file-list-shell.is-scroll-mode .unpack-results-list { flex: 1; min-width: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior: contain; scroll-behavior: auto; align-content: start; grid-auto-rows: max-content; border-radius: 14px; margin-top: 12px; }
+.file-list-shell.is-scroll-mode .unpack-results-list::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.results-group-box .js-bulk-region { margin-top: 4px; }
+
+#tj-root .result-item { cursor: pointer; }
+#tj-root .result-item .result-act { cursor: pointer; }
+
+/* Lightbox prev/next buttons placed outside photo edges, hidden over photo */
+.lightbox-top-left { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: calc(100% - 56px); }
+.lightbox-counter { color: rgba(255,255,255,.85); background: rgba(255,255,255,.12); border-radius: 999px; padding: 7px 11px; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
+#tj-root .lightbox-nav-btn { position: absolute; top: 50%; left: 20px; width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(255,255,255,.2); background: rgba(36,36,38,.56); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: #fff; display: grid; place-items: center; cursor: pointer; z-index: 6; padding: 0; box-shadow: 0 8px 24px rgba(0,0,0,.28); transform: translateY(-50%) scale(1); transition: opacity .16s var(--ease-std), transform .2s var(--ease-spring), background-color .2s var(--ease-std); }
+#tj-root .lightbox-nav-btn:hover { background: rgba(56,56,60,.85); transform: translateY(-50%) scale(1.06); }
+#tj-root .lightbox-nav-btn.is-hover-hidden { opacity: 0; pointer-events: none; transform: translateY(-50%) scale(.86); }
+#tj-root .lightbox-nav-btn[hidden], #tj-root .lightbox-counter[hidden] { display: none !important; }
 .file-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); border: 1px solid transparent; transition: background-color .3s, opacity .28s, transform .35s var(--ease-spring); }
 .file-row-icon { width: 34px; height: 34px; border-radius: 9px; background: var(--surface); color: var(--link); display: grid; place-items: center; flex: none; }
 .file-row-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }

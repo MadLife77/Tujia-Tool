@@ -209,6 +209,8 @@ function createInstance(iframe, style, options) {
     doc.querySelectorAll('.js-lightbox-title').forEach(el => { el.textContent = title || '预览'; });
     setZoom(1);
     openModal('lightbox');
+    syncLightboxCounter();
+    win.requestAnimationFrame(() => updateLightboxNavButtons());
   }
 
   function setZoom(value) {
@@ -216,6 +218,84 @@ function createInstance(iframe, style, options) {
     const transform = `scale(${state.zoom})`;
     doc.querySelectorAll('.js-lightbox-img, .js-doc-preview').forEach(el => { el.style.transform = transform; });
     doc.querySelectorAll('.js-zoom-label').forEach(el => { el.textContent = Math.round(state.zoom * 100) + '%'; });
+    win.requestAnimationFrame(() => layoutLightboxNavButtons());
+  }
+
+  function syncLightboxCounter() {
+    const counter = doc.querySelector('.js-lightbox-counter');
+    if (!counter) return;
+    const id = inst.lightboxItemId || state.previewResultId;
+    const idx = state.unpackFiles.findIndex(f => f.id === id);
+    counter.textContent = ((idx >= 0 ? idx : 0) + 1) + ' / ' + state.unpackFiles.length;
+  }
+
+  function isPointOverLightboxMedia(x, y) {
+    const img = doc.querySelector('.js-lightbox-img');
+    const docCard = doc.querySelector('.js-doc-preview');
+    const el = img && !img.hidden ? img : (docCard && !docCard.hidden ? docCard : null);
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  }
+
+  function layoutLightboxNavButtons() {
+    const prev = doc.querySelector('.js-lightbox-prev');
+    const next = doc.querySelector('.js-lightbox-next');
+    const stage = doc.querySelector('.js-lightbox-stage');
+    if (!prev || !next || !stage || prev.hidden || next.hidden) return;
+    const img = doc.querySelector('.js-lightbox-img');
+    const docCard = doc.querySelector('.js-doc-preview');
+    const media = img && !img.hidden ? img : (docCard && !docCard.hidden ? docCard : null);
+    if (!media) return;
+    const sr = stage.getBoundingClientRect();
+    const r = media.getBoundingClientRect();
+    let prevLeft = r.left - sr.left - 46 - 16;
+    if (prevLeft < 10) prevLeft = Math.max(10, r.left - sr.left + 12);
+    let nextLeft = r.right - sr.left + 16;
+    if (nextLeft > sr.width - 56) nextLeft = Math.min(sr.width - 56, r.right - sr.left - 46 - 12);
+    prev.style.left = Math.round(prevLeft) + 'px';
+    next.style.left = Math.round(nextLeft) + 'px';
+  }
+
+  function updateLightboxNavButtons(forceShow) {
+    const prev = doc.querySelector('.js-lightbox-prev');
+    const next = doc.querySelector('.js-lightbox-next');
+    const counter = doc.querySelector('.js-lightbox-counter');
+    if (!prev || !next) return;
+    const canNav = inst.lightboxSource === 'unpack' && state.unpackFiles.length > 1;
+    prev.hidden = !canNav;
+    next.hidden = !canNav;
+    if (counter) counter.hidden = !canNav;
+    if (!canNav) return;
+    syncLightboxCounter();
+    layoutLightboxNavButtons();
+
+    let overImg = false;
+    if (!forceShow) {
+      const p = inst._pointer || { x: -9999, y: -9999 };
+      const onBtn = [prev, next].some(b => {
+        const br = b.getBoundingClientRect();
+        return p.x >= br.left && p.x <= br.right && p.y >= br.top && p.y <= br.bottom;
+      });
+      if (!onBtn) overImg = isPointOverLightboxMedia(p.x, p.y);
+    }
+    prev.classList.toggle('is-hover-hidden', overImg);
+    next.classList.toggle('is-hover-hidden', overImg);
+  }
+
+  function stepLightboxItem(delta) {
+    if (inst.lightboxSource !== 'unpack' || state.unpackFiles.length < 2) return;
+    const curId = inst.lightboxItemId || state.previewResultId;
+    let idx = state.unpackFiles.findIndex(f => f.id === curId);
+    if (idx < 0) idx = 0;
+    const len = state.unpackFiles.length;
+    const nextIdx = (idx + delta + len) % len;
+    const item = state.unpackFiles[nextIdx];
+    inst.lightboxItemId = item.id;
+    state.previewResultId = item.id;
+    openLightbox(item.thumb, item.name, !item.thumb);
+    syncUnpackContextPreviewUI(doc, state);
+    updateLightboxNavButtons();
   }
 
   function setFormat(format) {
@@ -770,8 +850,11 @@ function createInstance(iframe, style, options) {
         syncAlgorithm(inst);
         maybeConvertCustom(inst);
         break;
-      case 'files-scroll-up': scrollFilesByPage(inst, -1); break;
-      case 'files-scroll-down': scrollFilesByPage(inst, 1); break;
+      case 'list-scroll-step': scrollOneListByPage(inst, el.dataset.key || 'hidden', Number(el.dataset.dir || 1)); break;
+      case 'files-scroll-up': scrollOneListByPage(inst, 'hidden', -1); break;
+      case 'files-scroll-down': scrollOneListByPage(inst, 'hidden', 1); break;
+      case 'lightbox-prev': stepLightboxItem(-1); break;
+      case 'lightbox-next': stepLightboxItem(1); break;
       case 'pick-recent':
         state.selectedRecentId = el.dataset.id;
         syncCover(inst, true);
@@ -802,6 +885,7 @@ function createInstance(iframe, style, options) {
         if (state.packResult) showToast(`演示模式：正式版此处下载「${state.packResult.name}」`);
         break;
       case 'preview-pack':
+        inst.lightboxSource = 'pack'; inst.lightboxItemId = null;
         if (state.packResult) openLightbox(state.packResult.coverSrc, state.packResult.name, false);
         break;
       case 'pick-unpack': doc.querySelector('.js-file-unpack').click(); break;
@@ -852,7 +936,11 @@ function createInstance(iframe, style, options) {
       }
       case 'result-preview': {
         const item = state.unpackFiles.find(f => f.id === el.dataset.id);
-        if (item) openLightbox(item.thumb, item.name, !item.thumb);
+        if (item) {
+          inst.lightboxSource = 'unpack'; inst.lightboxItemId = item.id; state.previewResultId = item.id;
+          openLightbox(item.thumb, item.name, !item.thumb);
+          syncUnpackContextPreviewUI(doc, state);
+        }
         break;
       }
       case 'copy-domain':
@@ -926,7 +1014,15 @@ function createInstance(iframe, style, options) {
     const actionEl = e.target.closest('[data-act]');
     if (!actionEl) {
       const itemCard = e.target.closest('.result-item[data-result-id]');
-      if (itemCard) { state.previewResultId = itemCard.dataset.resultId; syncUnpackContextPreviewUI(doc, state); }
+      if (itemCard) {
+        const it = (state.unpackFiles || []).find(f => f.id === itemCard.dataset.resultId);
+        if (it) {
+          it.selected = !it.selected;
+          state.previewResultId = it.id;
+          syncSelectionDOM(inst, true);
+          syncUnpackContextPreviewUI(doc, state);
+        }
+      }
       if (!e.target.closest('.preview-aid')) setAidOpen(false);
       if (!e.target.closest('.top-nav')) closeNavDrawer();
       return;
@@ -1011,6 +1107,10 @@ function createInstance(iframe, style, options) {
       if (hooks.onCloseChrome) hooks.onCloseChrome();
       return;
     }
+    if (inst.activeModal === 'lightbox' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      if (inst.lightboxSource === 'unpack' && state.unpackFiles.length > 1) { e.preventDefault(); stepLightboxItem(e.key === 'ArrowLeft' ? -1 : 1); }
+      return;
+    }
     if (e.key === 'Enter' && inst.activeModal === 'password' && e.target.matches('.js-modal-pwd-input')) {
       e.preventDefault();
       handleAction('confirm-password', e.target, e);
@@ -1036,6 +1136,14 @@ function createInstance(iframe, style, options) {
 
   listen(doc.querySelector('.js-lightbox-stage'), 'wheel', (e) => { e.preventDefault(); setZoom(state.zoom + (e.deltaY < 0 ? 0.15 : -0.15)); }, { passive: false });
   listen(doc.querySelector('.js-lightbox-stage'), 'dblclick', () => setZoom(state.zoom > 1.01 ? 1 : 1.5));
+  listen(doc.querySelector('.js-lightbox-img'), 'load', () => { updateLightboxNavButtons(); });
+  listen(doc, 'pointermove', (e) => {
+    inst._pointer = { x: e.clientX, y: e.clientY };
+    if (inst.activeModal === 'lightbox') updateLightboxNavButtons();
+  }, { passive: true });
+  listen(doc.querySelector('.js-lightbox-stage'), 'pointerleave', () => {
+    if (inst.activeModal === 'lightbox') updateLightboxNavButtons(true);
+  }, { passive: true });
 
   function syncAll(animate) {
     syncNavState(inst);

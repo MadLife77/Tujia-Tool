@@ -152,10 +152,10 @@ function filesBlock(state) {
       </div>
       <div class="file-list-shell js-file-list-shell">
         <div class="file-list js-file-list"></div>
-        <div class="file-scroll-rail js-file-scroll-rail" hidden aria-hidden="true">
-          <button type="button" class="file-scroll-btn js-file-scroll-up" data-act="files-scroll-up" aria-label="向上滚动文件列表"><span style="display:inline-flex;transform:rotate(180deg)">${icon('chevronDown', 13)}</span></button>
+        <div class="file-scroll-rail js-file-scroll-rail" data-key="hidden" hidden aria-hidden="true">
+          <button type="button" class="file-scroll-btn js-file-scroll-up" data-act="list-scroll-step" data-key="hidden" data-dir="-1" aria-label="向上滚动文件列表">${icon('chevronUp', 13)}</button>
           <div class="file-scroll-track js-file-scroll-track" title="点击或拖动滑块浏览文件"><div class="file-scroll-thumb js-file-scroll-thumb"></div></div>
-          <button type="button" class="file-scroll-btn js-file-scroll-down" data-act="files-scroll-down" aria-label="向下滚动文件列表">${icon('chevronDown', 13)}</button>
+          <button type="button" class="file-scroll-btn js-file-scroll-down" data-act="list-scroll-step" data-key="hidden" data-dir="1" aria-label="向下滚动文件列表">${icon('chevronDown', 13)}</button>
         </div>
       </div>
     </div>`;
@@ -301,7 +301,14 @@ function unpackResultCard() {
     </div>
     <div class="results-group-box">
       ${collapseRegion(bulkInner, false, 'js-bulk-region')}
-      <div class="unpack-results-list js-unpack-list"></div>
+      <div class="file-list-shell unpack-scroll-shell js-unpack-scroll-shell">
+        <div class="unpack-results-list js-unpack-list"></div>
+        <div class="file-scroll-rail js-file-scroll-rail" data-key="unpack" hidden aria-hidden="true">
+          <button type="button" class="file-scroll-btn js-file-scroll-up" data-act="list-scroll-step" data-key="unpack" data-dir="-1" aria-label="向上滚动解包结果">${icon('chevronUp', 13)}</button>
+          <div class="file-scroll-track js-file-scroll-track" title="点击或拖动滑块浏览解包结果"><div class="file-scroll-thumb js-file-scroll-thumb"></div></div>
+          <button type="button" class="file-scroll-btn js-file-scroll-down" data-act="list-scroll-step" data-key="unpack" data-dir="1" aria-label="向下滚动解包结果">${icon('chevronDown', 13)}</button>
+        </div>
+      </div>
       ${collapseRegion(`<div class="empty-state">
         <div class="empty-icon">${icon('box', 25)}</div>
         <h4>解包结果将显示在这里</h4>

@@ -334,6 +334,7 @@ function reconcileUnpackList(inst, animate) {
   setRegionOpen(doc.querySelector('.js-unpack-empty-region'), !hasItems);
   syncSelectionDOM(inst, false);
   syncUnpackContextPreviewUI(doc, state);
+  if (typeof syncFileScrollState === 'function') syncFileScrollState(inst);
 }
 
 function syncSelectionDOM(inst, pulse) {

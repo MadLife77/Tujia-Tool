@@ -83,10 +83,12 @@ function modalsHTML() {
     <div class="modal-backdrop lightbox-backdrop" data-act="close-modal"></div>
     <div class="modal-sheet" role="dialog" aria-modal="true" aria-label="图片预览">
       <div class="lightbox-top">
-        <span class="lightbox-title js-lightbox-title">预览</span>
+        <div class="lightbox-top-left"><span class="lightbox-title js-lightbox-title">预览</span><span class="lightbox-counter js-lightbox-counter" hidden></span></div>
         <button type="button" class="icon-btn lightbox-close" data-act="close-modal" aria-label="关闭预览">${icon('x', 20)}</button>
       </div>
       <div class="lightbox-stage js-lightbox-stage">
+        <button type="button" class="lightbox-nav-btn js-lightbox-prev" data-act="lightbox-prev" aria-label="上一张" title="上一张" hidden>${icon('chevronLeft', 22)}</button>
+        <button type="button" class="lightbox-nav-btn js-lightbox-next" data-act="lightbox-next" aria-label="下一张" title="下一张" hidden>${icon('chevronRight', 22)}</button>
         <img class="lightbox-img js-lightbox-img" alt="大图预览">
         <div class="doc-preview-card js-doc-preview" hidden>
           <div class="doc-tag">DOCUMENT PREVIEW · 模拟预览</div>
