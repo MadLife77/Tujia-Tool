@@ -8,21 +8,21 @@ from urllib.parse import quote
 
 def find_browser():
     candidates = [
-        os.path.expandvars(r'%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe'),
-        os.path.expandvars(r'%ProgramFiles%\Microsoft\Edge\Application\msedge.exe'),
         os.path.expandvars(r'%ProgramFiles%\Google\Chrome\Application\chrome.exe'),
         os.path.expandvars(r'%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe'),
         os.path.expandvars(r'%LocalAppData%\Google\Chrome\Application\chrome.exe'),
+        os.path.expandvars(r'%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe'),
+        os.path.expandvars(r'%ProgramFiles%\Microsoft\Edge\Application\msedge.exe'),
     ]
     try:
         import winreg
-        for key_path in [r'SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe', r'SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe']:
+        for key_path in [r'SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe', r'SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe']:
             for hive in (winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER):
                 try:
                     with winreg.OpenKey(hive, key_path) as k:
                         val, _ = winreg.QueryValueEx(k, '')
-                        if val and 'edge' in key_path.lower():
-                            candidates.insert(0, val)
+                        if val:
+                            candidates.append(val)
                 except OSError:
                     pass
     except Exception:

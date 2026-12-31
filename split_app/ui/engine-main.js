@@ -1,4 +1,4 @@
-const TJ_ANNOUNCE_VERSION = '2.4';
+const TJ_ANNOUNCE_VERSION = '3.0';
 function readAnnouncePref(key) {
   try { const v = window.localStorage.getItem(key); if (v !== null) return v; } catch (e) {}
   try {

@@ -443,7 +443,7 @@ function renderGuidePage(style) {
         </ul>
         <div class="result-actions-row">
           <a class="btn btn-primary btn-sm" href="https://tj.qdqqd.com/help" target="_blank" rel="noopener">使用指南 + 教学视频 ${icon('arrowUpRight', 13)}</a>
-          <button type="button" class="btn btn-secondary btn-sm" data-act="open-modal" data-modal="announcement">查看 v2.4.5 公告</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-act="open-modal" data-modal="announcement">查看 v3.0.0 公告</button>
         </div>
       </section>
       <section class="surface-card info-card disclaimer-card">
@@ -492,14 +492,14 @@ function modalsHTML() {
       <button type="button" class="icon-btn sheet-close" data-act="close-modal" aria-label="关闭">${icon('x', 18)}</button>
       <div class="sheet-icon">${icon('bell', 25)}</div>
       <h3 class="sheet-title">系统公告</h3>
-      <p class="sheet-desc">图夹工具 v2.4.5 · 全面适配 iOS / 安卓系统</p>
+      <p class="sheet-desc">图夹工具 v3.0.0 · 全面适配 iOS / 安卓系统</p>
       <div class="notice-list">
         <div class="notice-row">${icon('globe', 19)}<div class="notice-row-body"><strong>永久域名</strong><span>tj.qdqqd.com</span></div><button type="button" class="text-btn" data-act="copy-domain">复制</button></div>
         <div class="notice-row">${icon('monitor', 19)}<div class="notice-row-body"><strong>超大文件建议</strong><span>超大文件建议使用电脑打包，或分批打包。</span></div></div>
         <div class="notice-row">${icon('play', 19)}<div class="notice-row-body"><strong>教学视频</strong><span>使用指南与视频教学位于「使用须知」。</span><br><button type="button" class="text-btn" data-act="nav" data-page="guide">前往使用须知 →</button></div></div>
         <div class="notice-row">${icon('image', 19)}<div class="notice-row-body"><strong>本地表图</strong><span>软件实际加载 12 张（6 PNG + 6 GIF）· 完整目录部署网站为 120 张</span></div></div>
       </div>
-      <p class="sheet-meta">公告版本：v2.4.5<br>软件由 Github 作者 MadLife77 整合生成</p>
+      <p class="sheet-meta">公告版本：v3.0.0<br>软件由 Github 作者 MadLife77 整合生成</p>
       <div class="sheet-actions">
         <button type="button" class="btn btn-secondary" data-act="dismiss-announcement">不再提醒</button>
         <button type="button" class="btn btn-primary" data-act="close-modal">确定</button>
@@ -594,7 +594,7 @@ function footerHTML() {
       <a href="https://tj.qdqqd.com" target="_blank" rel="noopener">tj.qdqqd.com</a>
     </div>
     <p>©2026 图夹工具 · 永久免费</p>
-    <p>Github 作者 MadLife77 整合生成 · 版本 v2.4.5</p>
+    <p>Github 作者 MadLife77 整合生成 · 版本 v3.0.0</p>
   </footer>`;
 }
 
@@ -1670,7 +1670,7 @@ function syncUnpackContextPreviewUI(doc, state) {
 }
 
 
-const TJ_ANNOUNCE_VERSION = '2.4';
+const TJ_ANNOUNCE_VERSION = '3.0';
 function readAnnouncePref(key) {
   try { const v = window.localStorage.getItem(key); if (v !== null) return v; } catch (e) {}
   try {

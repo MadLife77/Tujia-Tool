@@ -1,9 +1,6 @@
-import base64
 import subprocess
 import sys
 from pathlib import Path
-
-from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent
 REPO = ROOT.parent
@@ -13,37 +10,58 @@ PY = sys.executable
 WORK = Path(r'C:\Users\Madlife\AppData\Local\Temp\tj-split-exe-build')
 WORK.mkdir(parents=True, exist_ok=True)
 
+VERSION = '3.0.0'
+VERSION_TUPLE = (3, 0, 0, 0)
 
-def make_icon() -> bytes:
-    s = 512
-    im = Image.new('RGBA', (s, s), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    d.rounded_rectangle([16, 16, s - 16, s - 16], radius=116, fill=(0, 113, 227, 255))
-    # inner photo card (Apple minimal geometric)
-    d.rounded_rectangle([118, 130, 394, 382], radius=44, fill=(255, 255, 255, 255))
-    d.ellipse([170, 176, 232, 238], fill=(0, 113, 227, 255))
-    d.polygon([(140, 350), (218, 266), (272, 322), (316, 276), (372, 350)], fill=(0, 113, 227, 255))
-    ico_path = WORK / 'app.ico'
-    im.save(ico_path, format='ICO', sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
-    png_path = WORK / 'icon.png'
-    im.resize((128, 128), Image.LANCZOS).save(png_path, format='PNG')
-    return png_path.read_bytes()
+
+def write_version_info() -> Path:
+    info = f'''# UTF-8
+VSVersionInfo(
+  ffi=FixedFileInfo(
+    filevers={VERSION_TUPLE},
+    prodvers={VERSION_TUPLE},
+    mask=0x3f,
+    flags=0x0,
+    OS=0x40004,
+    fileType=0x1,
+    subtype=0x0,
+    date=(0, 0)
+  ),
+  kids=[
+    StringFileInfo(
+      [
+        StringTable(
+          '080404B0',
+          [StringStruct('CompanyName', 'MadLife77'),
+           StringStruct('FileDescription', '图夹工具 v{VERSION}'),
+           StringStruct('FileVersion', '{VERSION}.0'),
+           StringStruct('InternalName', 'TujiaSplit'),
+           StringStruct('LegalCopyright', 'Copyright (C) MadLife77'),
+           StringStruct('OriginalFilename', '图夹工具-Split版.exe'),
+           StringStruct('ProductName', '图夹工具'),
+           StringStruct('ProductVersion', '{VERSION}.0')])
+      ]),
+    VarFileInfo([VarStruct('Translation', [2052, 1200])])
+  ]
+)
+'''
+    p = WORK / 'version_info.txt'
+    p.write_text(info, encoding='utf-8')
+    return p
 
 
 def main():
     subprocess.run([PY, str(ROOT / 'build.py')], check=True)
-    png_bytes = make_icon()
-    b64 = base64.b64encode(png_bytes).decode('ascii')
 
     html_path = DIST / '图夹工具-Split.html'
-    text = html_path.read_text(encoding='utf-8')
-    icon_tag = f'<link rel="icon" type="image/png" href="data:image/png;base64,{b64}">'
-    if 'rel="icon"' not in text:
-        text = text.replace('<title>', icon_tag + '\n<title>', 1)
-        html_path.write_text(text, encoding='utf-8', newline='\n')
+    assert html_path.exists(), 'single-file HTML not found'
 
     bundle_html = WORK / 'app.html'
     bundle_html.write_bytes(html_path.read_bytes())
+
+    ico_path = ROOT / 'assets' / 'icon.ico'
+    assert ico_path.exists(), 'brand icon.ico not found'
+    version_file = write_version_info()
 
     exe_dist = WORK / 'out'
     subprocess.run([
@@ -51,7 +69,8 @@ def main():
         '--noconfirm', '--clean',
         '--onefile', '--noconsole',
         '--name', 'TujiaSplit',
-        '--icon', str(WORK / 'app.ico'),
+        '--icon', str(ico_path),
+        '--version-file', str(version_file),
         '--distpath', str(exe_dist),
         '--workpath', str(WORK / 'work'),
         '--specpath', str(WORK / 'spec'),

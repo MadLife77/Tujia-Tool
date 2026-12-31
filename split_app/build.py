@@ -116,7 +116,7 @@ html, body { margin: 0 !important; padding: 0 !important; overflow: hidden !impo
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="referrer" content="no-referrer">
 <link id="tj-brand-favicon" rel="icon" type="image/png" href="{favicon_uri}">
-<title>图夹工具 - 安全便捷的图片加密与隐藏分享工具</title>
+<title>图夹工具 v3.0.0 - 安全便捷的图片加密与隐藏分享工具</title>
 <script>window.__TJ_PROD__ = true;</script>
 '''
     body_open = f'''{host_style}

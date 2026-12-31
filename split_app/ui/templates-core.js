@@ -375,7 +375,7 @@ function renderGuidePage(style) {
         </ul>
         <div class="result-actions-row">
           <a class="btn btn-primary btn-sm" href="https://tj.qdqqd.com/help" target="_blank" rel="noopener">使用指南 + 教学视频 ${icon('arrowUpRight', 13)}</a>
-          <button type="button" class="btn btn-secondary btn-sm" data-act="open-modal" data-modal="announcement">查看 v2.4.5 公告</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-act="open-modal" data-modal="announcement">查看 v3.0.0 公告</button>
         </div>
       </section>
       <section class="surface-card info-card disclaimer-card">
